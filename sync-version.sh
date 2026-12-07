@@ -30,11 +30,12 @@ fi
 
 ######################
 NAME=word2text
+SRC_DIR="${NAME}
 ######################
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 XCODEPROJ="${SCRIPT_DIR}/${NAME}.xcodeproj"
-TARGET_FILE="${SCRIPT_DIR}/${NAME}/swift_version.swift"
-TARGET_PLIST="${SCRIPT_DIR}/${NAME}/swift.plist"
+TARGET_FILE="${SCRIPT_DIR}/${SRC_DIR}/swift_version.swift"
+TARGET_PLIST="${SCRIPT_DIR}/${SRC_DIR}/swift.plist"
 CONFIGURATION="${CONFIGURATION:-${1:-Release}}"
 IN_XCODE=""
 YEAR=$(date +%Y)
