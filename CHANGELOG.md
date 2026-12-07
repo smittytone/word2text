@@ -1,6 +1,6 @@
 ## Release Notes ##
 
-- 0.5.0 *Unreleased*
+- 0.5.0 *7 December 2026*
     - Refactor the way `word2text` works, to enable support of other Psion formats in future.
     - Check if `.WRD` output files have a Psion-compatible name.
     - Add the `--compatiblename`/`-c` CLI option to make output `.WRD` filenames Psion compatible automatically.
@@ -8,13 +8,14 @@
     - Fix a crash on parsing a Word 3 file with an unknown block type when logging enabled.
     - Fix a crash on parsing a Word 3 file that has been truncated.
     - Fix a crach on parsing a Word 3 with a style or emphasis name that is not `NUL` terminated.
+    - Update to Clicore 0.10.0 (tracks `develop).
 - 0.4.2 *18 November 2026*
     - Fix ‘file does not exist’ conversion failures.
-    - Update to Clicore 0.9.1.
+    - Update to Clicore 0.9.1 (tracks develop).
 - 0.4.1 *16 November 2026*
     - Fix sub-list indentation, and add bullets to Psion Word version on conversion.
     - Clean out unused code.
-    - Update to Clicore 0.9.0.
+    - Update to Clicore 0.9.0 (tracks develop).
 - 0.4.0 *9 November 2026*
     - **Breaking** The minimum supprted version of macOS is now 12.4.
     - **Breaking** Remove the `--file` flag. Output to file is now the default.
@@ -29,7 +30,7 @@
     - Revise code to match structure of my other CLI tools.
     - Rename some files.
     - Expand Swift compiler support for macOS CLI app and macOS library usage.
-    - Update to Clicore 0.8.0.
+    - Update to Clicore 0.8.0 (tracks develop).
 - 0.3.0 *5 February 2026*
     - Update Swift package manifest to support use of code portions as a library in third-party macOS apps.
     - Add function `PsionWord.processFile(_ data: Data, _ settings: ProcessSettings = [], _ filepath: String = "") -> Result<String, ProcessError>`, including default values, for easier access.
