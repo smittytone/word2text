@@ -93,10 +93,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
        // Load and process the Word file
        do {
            let data = try Data(contentsOf: URL(filePath: wordFilePath))
-           var settings = ProcessSettings()
+           var settings = Settings()
            settings.returnMarkdown = true
-           let bytes = [UInt8](data)
-           let result = PsionWord.decodeWord3(bytes[...], wordFilePath, settings)
+           let result = PsionWord.decodeWord3(using: data, settings)
 
            switch result {
                case .failure(let error):
