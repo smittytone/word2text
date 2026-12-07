@@ -14,6 +14,18 @@ I write either in plain text or, when I require formatting, Markdown format. Psi
 
 That was the original goal. Since then, I have begun to use my 3a more, and so I have added the ability to convert a text or Markdown document to Psion *Word* format, to allow work on a document to move back and forth between Mac and handheld. This necessarily limits the scope of formatting to a Markdown/*Word* common subset, but it works for me.
 
+I also use a Psion 5mx, and to accommodate this I plan to support conversion to and from Psion *Word 5* files. The goal here is not a universal file conversion program but a way to allow a given unit of content (call it a ‘file’) to be moved between 3a, 5mx and computer at will, converting it to each platform’s particular format with each step.
+
+To this end, `word2text` 0.5.0 has been radically revised to pave the way for 5mx support. I have moved from direct conversion to conversion via an intermediate, internal and generic format from which any supported format can be produced. Theoretically, this will allow me to support addition conversion pathways in future, say:
+
+```
+MS Word .docx -> Psion Word 3 -> .docx -> Psion Word 5 -> Markdown -> ...
+```
+
+Think of the arrows as combining conversion, transfer to the appropriate device and the application of changes to the content. In the case of the Markdown phase, that might simply be a dump to an alternative format for sharing.
+
+I’m not committing myself to `.docx` support, by the way. It’s just an example. But it’s made possible by the new approach in 0.5.0.
+
 ## Character Set
 
 The Psion Series 3a uses the IBM Code Page 850 character set. This was used in the DOS days and was superseded first by Windows Code Page 1252 and ultimately UTF-8. 850 and 1252 are not exactly the same, and though Swift can convert from 1252 to UTF-8, it doesn’t speak 850. And compiled on Linux, the conversion code has issues with 1252 too, I have found.
