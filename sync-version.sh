@@ -30,7 +30,7 @@ fi
 
 ######################
 NAME=word2text
-SRC_DIR="${NAME}
+SRC_DIR="${NAME}"
 ######################
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 XCODEPROJ="${SCRIPT_DIR}/${NAME}.xcodeproj"
@@ -60,7 +60,7 @@ else
         exit 1
     fi
 
-    BUILD_SETTINGS=$(xcodebuild -project "${XCODEPROJ}" -target ${NAME} -configuration "${CONFIGURATION}" -showBuildSettings 2>/dev/null)
+    BUILD_SETTINGS=$(xcodebuild -project "${XCODEPROJ}" -target "${NAME}" -configuration "${CONFIGURATION}" -showBuildSettings 2>/dev/null)
 
     VERSION=$(printf '%s\n' "${BUILD_SETTINGS}" | awk -F' = ' '/ MARKETING_VERSION /{print $2; exit}')
     BUILD=$(printf '%s\n' "${BUILD_SETTINGS}" | awk -F' = ' '/ CURRENT_PROJECT_VERSION /{print $2; exit}')
@@ -122,7 +122,7 @@ let SWIFT_BUILD_PROCESS_VERSION = "${ESCAPED_VERSION}"
 let SWIFT_BUILD_PROCESS_BUILD = ${BUILD}
 EOF
 
-printf 'Version written to %s: version %s, build %s\n' "${TARGET_FILE}" "${VERSION}" "${BUILD})"
+printf 'Version written to %s: version %s, build %s\n' "${TARGET_FILE}" "${VERSION}" "${BUILD}"
 
 if [ -f "${TARGET_PLIST}" ]; then
     /usr/libexec/plistbuddy -c "set CFBundleShortVersionString ${ESCAPED_VERSION}" "${TARGET_PLIST}"
@@ -131,9 +131,9 @@ if [ -f "${TARGET_PLIST}" ]; then
     /usr/libexec/plistbuddy -c "set NSHumanReadableCopyright Copyright\ ©\ ${YEAR},\ Tony\ Smith.\ All\ rights\ reserved" "${TARGET_PLIST}"
     
     if [ "${IN_XCODE}" = "1" ]; then
-        echo "Version written to ${TARGET_PLIST}: version ${VERSION}, build ${BUILD})"
+        echo "Version written to ${TARGET_PLIST}: version ${VERSION}, build ${BUILD}"
     else
-        printf 'Version written to %s: version %s, build %s\n' "${TARGET_PLIST}" "${VERSION}" "${BUILD})"
+        printf 'Version written to %s: version %s, build %s\n' "${TARGET_PLIST}" "${VERSION}" "${BUILD}"
     fi
 else
     if [ "${IN_XCODE}" = "1" ]; then
