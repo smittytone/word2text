@@ -54,6 +54,30 @@ public struct PsionWord {
 
 
     /**
+     Convert an individual Word 5 file to Markdown or plain text.
+
+     PLACEHOLDER
+
+     FROM 0.6.0
+
+     - Parameters:
+        - wordData: The loaded Word 5 file bytes.
+        - settings: Conversion parameters.
+
+     - Returns: A Result containing the converted text (success) or a ProcessError embedding the error code (failure).
+     */
+    static public func decodeWord5(using wordData: Data, _ settings: Settings) -> StringResult {
+
+        switch makeDocument(from: wordData, ofType: .word5, settings) {
+            case .failure(let error):
+                return .failure(error)
+            case .success(let document):
+                return convertToText(document, settings)
+        }
+    }
+
+
+    /**
      Convert an individual Word file to plain text.
 
      DEPRECATED--Use `decodeWord3()` instead. Retained for TEMPORARY backwards compatibility.

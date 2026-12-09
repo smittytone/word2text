@@ -63,7 +63,33 @@ extension PsionWord {
     }
 
 
+    /**
+     Convert Markdown-formatted text into a Psion Series 5 Word document.
+     See `README.md` for details of currently supported formatting.
 
+     PLACEHOLDER
+     
+     FROM 0.6.0
+
+     - Parameters:
+        - source:   The source text (plain or Markdown).
+        - ofType:   The type of file we are converting from. Default: Markdown.
+        - settings: Conversion settings.
+
+     - Returns: A Result containing the Word 3 file's bytes (success) or a ProcessError (failure).
+     */
+    static public func encodeWord5(using sourceText: String, ofType sourceType: ContentType = .markdown, _ settings: Settings) -> DataResult {
+
+        switch makeDocument(from: sourceText, ofType: sourceType, settings) {
+            case .failure(let error):
+                return .failure(error)
+            case .success(var document):
+                // Add generic footer and header text to the Document
+                document.header = Paragraph(spans: [Span(text: "")])
+                document.footer = Paragraph(spans: [Span(text: "%P")])
+                return convertToWord3(document, settings)
+        }
+    }
 
 
     /**
