@@ -59,6 +59,8 @@ public enum ProcessErrorKind: Int, Error {
     case badWord3FileMissingRecords                     = 37
     case badWord3TextTooLong                            = 38
     case badWord3FileTruncated                          = 39
+    // Psion Word 5 Errors
+
 }
 
 
@@ -118,59 +120,42 @@ public struct ProcessError: Error, LocalizedError {
 }
 
 
-/**
- Word 3-specific settings
-
- FROM 0.5.0
- */
-public struct Word3Settings {
-
-    public var printerDriver: String        = "ROM::BJ.WDR"         // Driver name in Psion Series 3 ROM.
-    public var includeHeaders: Bool         = false
-    public var fixName: Bool                = false                 // if `true`, convert source text filename to Psion compatible one
-
-    public init() {
-
-    }
-}
-
-
 /*
     Configuration data for Word file processing operations.
 */
 public struct Settings {
 
-    public var showInfo: Bool               = false                 // Logging on or off
-    public var includeHeaders: Bool         = false                 // Include header and footer text in Word 3 to text DEPRECATED
-    public var haltOnFirstError: Bool       = false
-    public var outputAsFile: Bool           = true                  // If `false`, write text to stdout
-    public var returnMarkdown: Bool         = false                 // If `true`, create Markdown from Word 3, not plain text
-    public var files: [String]              = []                    // List of paths of files to process
+    public var showInfo: Bool                   = false                 // Logging on or off
+    public var includeHeaders: Bool             = false                 // Include header and footer text in Word 3 to text DEPRECATED
+    public var haltOnFirstError: Bool           = false
+    public var outputAsFile: Bool               = true                  // If `false`, write text to stdout
+    public var returnMarkdown: Bool             = false                 // If `true`, create Markdown from Word 3, not plain text
+    //public var files: [String]                  = []                    // List of paths of files to process
     // FROM 0.4.0
-    public var reverseConversion: Bool      = false                 // Convert from text to Word
-    public var forceWrite: Bool             = false                 // If `true`, overwrite exiting file(s)
+    public var reverseConversion: Bool          = false                 // Convert from text to Word 3
+    public var forceWrite: Bool                 = false                 // If `true`, overwrite exiting file(s)
     // FROM 0.5.0
-    public var word3: Word3Settings         = Word3Settings()
-    // FROM TBD
-    public var jobs: [Conversion]           = []                    // UNUSED FOR NOW
+    public var word3: Word3Settings             = Word3Settings()
+    // FROM 0.6.0
+    public var toFive: Bool                     = false                 // Convert to Word 5
+    public var jobs: [Conversion]               = []                    // UNUSED FOR NOW
+    public var word5: Word5Settings             = Word5Settings()
 
-    public init() {
 
-    }
+    public init() { }
 }
 
 
 /**
- UNUSED FOR NOW
- Conversion job record
+    Conversion job record
 
- FROM 0.x.0
+    FROM 0.6.0
  */
 public struct Conversion {
 
-    public var sourceFilePath: String       = ""
-    public var inputType: ContentType       = .word3
-    public var outputType: ContentType      = .plainText
+    public var sourceFilePath: String           = ""
+    public var inputType: ContentType           = .word3
+    public var outputType: ContentType          = .plainText
 }
 
 
@@ -185,6 +170,7 @@ public enum ContentType {
     case markdown
     case word3
     case word5
+    case unsupported
 }
 
 
@@ -195,8 +181,8 @@ public enum ContentType {
 */
 public struct ProcessNotification {
 
-    public static let log       = Notification.Name(rawValue: "com.bps.word2text.note.log.message")
-    public static let warning   = Notification.Name(rawValue: "com.bps.word2text.note.log.warning")
+    public static let log                       = Notification.Name(rawValue: "com.bps.word2text.note.log.message")
+    public static let warning                   = Notification.Name(rawValue: "com.bps.word2text.note.log.warning")
 }
 
 
@@ -241,7 +227,7 @@ struct Paragraph {
 
     var type: ParagraphType                     = .body                 // Styling
     var spans: [Span]                           = []                    // Array of text units, each of one or no empahsis
-    var word3Style: PsionWord3Style?             = nil                   // Word 3 Style name, if set
+    var word3Style: PsionWord3Style?            = nil                   // Word 3 Style name, if set
 }
 
 

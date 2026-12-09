@@ -1,6 +1,6 @@
 /*
     word2text
-    entities.swift
+    entities_word3.swift
 
     Copyright © 2026 Tony Smith. All rights reserved.
 
@@ -25,6 +25,21 @@
 */
 
 import Foundation
+
+
+/**
+ Word 3-specific settings
+
+ FROM 0.5.0
+ */
+public struct Word3Settings {
+
+    public var printerDriver: String        = "ROM::BJ.WDR"         // Driver name in Psion Series 3 ROM.
+    public var includeHeaders: Bool         = false
+    public var fixName: Bool                = false                 // if `true`, convert source text filename to Psion compatible one
+
+    public init() { }
+}
 
 
 /*
@@ -149,53 +164,3 @@ public enum PsionWord3TabType: Int {
     case right                                  = 1
     case centered                               = 2
 }
-
-
-/*
-    DISCARD BEFORE RELEASE
-
-    Additional date required for conversion to Word 3 files.
-
-    Includes footer and header format strings, and
-    the printer driver library recorded in the file. Word takes its available fonts
-    from this driver, so it must be one the target device has. If it isn't, Word
-    falls back to fixed-pitch Courier when the file is opened. Defaults to the
-    Series 3a ROM's Canon BubbleJet driver.
-
-    FROM 0.5.0
-
-public struct Word3Data {
-
-    public var header: String                   = ""                    // Format string
-    public var footer: String                   = "%P"                  // Format string
-    public var printerDriver: String            = "ROM::BJ.WDR"         // Driver name in Psion Series 3 ROM.
-
-
-    public init() {
-
-    }
-
-    public init(header: String, footer: String, printerDriver: String) {
-
-        self.header = header
-        self.footer = footer
-        self.printerDriver = printerDriver
-    }
-}
-
-
-public struct TextData {
-
-    public var withOuter: Bool                  = false
-
-    public init() {
-
-    }
-
-    public init(withOuter: Bool) {
-
-        self.withOuter = withOuter
-    }
-
-}
-*/

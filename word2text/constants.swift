@@ -100,3 +100,11 @@ public struct PsionWord3Constants {
         return nil
     }
 }
+
+
+public struct PsionWord5Constants {
+
+    static let HeaderBytes: [UInt8]                 = [0x37, 0x00, 0x00, 0x10, 0x6D, 0x00, 0x00, 0x10, 0x7F, 0x00, 0x00, 0x10, 0xFE, 0x9F, 0x08, 0x55]
+    static let SectionTableOffset                   = 0x10
+}
+
