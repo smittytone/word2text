@@ -29,5 +29,5 @@
          source of truth for the app's version and build numbers.
 */
 
-let SWIFT_BUILD_PROCESS_VERSION = "0.5.0"
-let SWIFT_BUILD_PROCESS_BUILD = 54
+let SWIFT_BUILD_PROCESS_VERSION = "0.6.0"
+let SWIFT_BUILD_PROCESS_BUILD = 55
