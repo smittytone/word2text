@@ -34,9 +34,9 @@ import Foundation
  */
 public struct Word3Settings {
 
-    public var printerDriver: String        = "ROM::BJ.WDR"         // Driver name in Psion Series 3 ROM.
-    public var includeHeaders: Bool         = false
-    public var fixName: Bool                = false                 // if `true`, convert source text filename to Psion compatible one
+    public var printerDriver: String                    = "ROM::BJ.WDR"         // Driver name in Psion Series 3 ROM.
+    public var includeHeaders: Bool                     = false
+    public var fixName: Bool                            = false                 // if `true`, convert source text filename to Psion compatible one
 
     public init() { }
 }
@@ -49,33 +49,33 @@ public struct Word3Settings {
 */
 public struct PsionWord3Style {
 
-    public var code: String                            = ""
-    public var name: String                            = ""
-    public var isStyle: Bool                           = true           // `true` for a style, `false` for an emphasis
-    public var isUndeletable: Bool                     = false
-    public var isDefault: Bool                         = false
-    public var fontCode: Int                           = 0
-    public var underlined: Bool                        = false
-    public var bold: Bool                              = false
-    public var italic: Bool                            = false
-    public var superScript: Bool                       = false          // Emphasis only
-    public var subScript: Bool                         = false          // Emphasis only
-    public var fontSize: Int                           = 10             // Multiple of 0.05
-    public var inheritUnderline: Bool                  = false
-    public var inheritBold: Bool                       = false
-    public var inheritItalic: Bool                     = false
-    public var inheritSuperScript: Bool                = false
-    public var inheritSubScript: Bool                  = false
-    public var leftIndent: Int                         = 0              // This and all remaining members
-    public var rightIndent: Int                        = 0              // are Style only
-    public var firstIdent: Int                         = 0
-    public var alignment: PsionWord3TextAlignment           = .left
-    public var lineSpacing: Int                        = 240
-    public var spaceAbovePara: Int                     = 0
-    public var spaceBelowPara: Int                     = 0
-    public var spacing: PsionWord3WordSpacing               = .noSpacing
-    public var outlineLevel: Int                       = 0
-    public var tabPositions: [Int]                     = []
+    public var code: String                             = ""
+    public var name: String                             = ""
+    public var isStyle: Bool                            = true           // `true` for a style, `false` for an emphasis
+    public var isUndeletable: Bool                      = false
+    public var isDefault: Bool                          = false
+    public var fontCode: Int                            = 0
+    public var underlined: Bool                         = false
+    public var bold: Bool                               = false
+    public var italic: Bool                             = false
+    public var superScript: Bool                        = false          // Emphasis only
+    public var subScript: Bool                          = false          // Emphasis only
+    public var fontSize: Int                            = 10             // Multiple of 0.05
+    public var inheritUnderline: Bool                   = false
+    public var inheritBold: Bool                        = false
+    public var inheritItalic: Bool                      = false
+    public var inheritSuperScript: Bool                 = false
+    public var inheritSubScript: Bool                   = false
+    public var leftIndent: Int                          = 0              // This and all remaining members
+    public var rightIndent: Int                         = 0              // are Style only
+    public var firstIdent: Int                          = 0
+    public var alignment: PsionWord3TextAlignment       = .left
+    public var lineSpacing: Int                         = 240
+    public var spaceAbovePara: Int                      = 0
+    public var spaceBelowPara: Int                      = 0
+    public var spacing: PsionWord3ParagraphSpacing      = .noSpacing
+    public var outlineLevel: Int                        = 0
+    public var tabPositions: [Int]                      = []
     public var tabTypes: [PsionWord3TabType]            = []
 }
 
@@ -86,16 +86,16 @@ public struct PsionWord3Style {
 */
 public enum PsionWord3RecordType: Int {
 
-    case fileInfo                               = 1
-    case printerConfig                          = 2
-    case printerDriver                          = 3
-    case headerText                             = 4
-    case footerText                             = 5
-    case styleDefinition                        = 6
-    case emphasisDefinition                     = 7
-    case bodyText                               = 8
-    case blockInfo                              = 9
-    case unknown                                = 99
+    case fileInfo                                       = 1
+    case printerConfig                                  = 2
+    case printerDriver                                  = 3
+    case headerText                                     = 4
+    case footerText                                     = 5
+    case styleDefinition                                = 6
+    case emphasisDefinition                             = 7
+    case bodyText                                       = 8
+    case blockInfo                                      = 9
+    case unknown                                        = 99
 }
 
 
@@ -109,8 +109,8 @@ public struct PsionWord3FormatBlock {
     public var styleCode: String                        = "BT"           // Span's Word 3 style code
     public var emphasisCode: String                     = "NN"           // Span's Word 3 emphasis code
     // FROM
-    public var style: PsionWord3Style?                   = nil
-    public var emphasis: PsionWord3Style?                = nil
+    public var style: PsionWord3Style?                  = nil
+    public var emphasis: PsionWord3Style?               = nil
 }
 
 
@@ -120,18 +120,18 @@ public struct PsionWord3FormatBlock {
 */
 public enum PsionWord3TextAlignment: Int {
 
-    case left                                   = 0
-    case right                                  = 1
-    case centered                               = 2
-    case justified                              = 3
-    case unknown                                = 99
+    case left                                           = 0
+    case right                                          = 1
+    case centered                                       = 2
+    case justified                                      = 3
+    case unknown                                        = 99
 }
 
 
 /*
     Paragraph spacing options
 */
-public enum PsionWord3WordSpacing {
+public enum PsionWord3ParagraphSpacing {
 
     case keepWithNext
     case keepTogether
@@ -139,7 +139,7 @@ public enum PsionWord3WordSpacing {
     case noSpacing
 }
 
-extension PsionWord3WordSpacing {
+extension PsionWord3ParagraphSpacing {
 
     mutating func set(_ value: UInt8) {
         if value & 0x01 > 0 {
@@ -160,7 +160,7 @@ extension PsionWord3WordSpacing {
 */
 public enum PsionWord3TabType: Int {
 
-    case left                                   = 0
-    case right                                  = 1
-    case centered                               = 2
+    case left                                           = 0
+    case right                                          = 1
+    case centered                                       = 2
 }

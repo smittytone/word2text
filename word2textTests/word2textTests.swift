@@ -411,9 +411,9 @@ struct word2textTests {
     @Test func testProcessPathsReverseOneGood() async throws {
 
         var settings = Settings()
-        settings.reverseConversion = true
+        settings.outputWord = true
         let files = ["east.md"]
-        let absFiles = Word2Text.processPaths(files, settings.reverseConversion)
+        let absFiles = Word2Text.processPaths(files, settings.outputWord)
         #expect(absFiles.count == 1)
     }
 
@@ -421,9 +421,9 @@ struct word2textTests {
     @Test func testProcessPathsReverseOneGoodAlt() async throws {
 
         var settings = Settings()
-        settings.reverseConversion = true
+        settings.outputWord = true
         let files = ["east.markdown"]
-        let absFiles = Word2Text.processPaths(files, settings.reverseConversion)
+        let absFiles = Word2Text.processPaths(files, settings.outputWord)
         #expect(absFiles.count == 1)
     }
 
@@ -431,9 +431,9 @@ struct word2textTests {
     @Test func testProcessPathsReverseOneGoodTwoBad() async throws {
 
         var settings = Settings()
-        settings.reverseConversion = true
+        settings.outputWord = true
         let files = ["south.txt", "east.wrd", "north.wrd"]
-        let absFiles = Word2Text.processPaths(files, settings.reverseConversion)
+        let absFiles = Word2Text.processPaths(files, settings.outputWord)
         #expect(absFiles.count == 1)
     }
 
@@ -441,9 +441,9 @@ struct word2textTests {
     @Test func testProcessPathsReverseTwoGoodTwoBad() async throws {
 
         var settings = Settings()
-        settings.reverseConversion = true
+        settings.outputWord = true
         let files = ["west.wrd", "south.txt", "east.md", "north.docx"]
-        let absFiles = Word2Text.processPaths(files, settings.reverseConversion)
+        let absFiles = Word2Text.processPaths(files, settings.outputWord)
         #expect(absFiles.count == 2)
     }
 
@@ -451,9 +451,9 @@ struct word2textTests {
     @Test func testProcessPathsReverseFourBad() async throws {
 
         var settings = Settings()
-        settings.reverseConversion = true
+        settings.outputWord = true
         let files = ["west.wrd", "south.wrd", "east.docx", "north.pdf"]
-        let absFiles = Word2Text.processPaths(files, settings.reverseConversion)
+        let absFiles = Word2Text.processPaths(files, settings.outputWord)
         #expect(absFiles.count == 0)
     }
 
@@ -462,7 +462,7 @@ struct word2textTests {
 
         let settings = Settings()
         let files = ["east.wrd"]
-        let absFiles = Word2Text.processPaths(files, settings.reverseConversion)
+        let absFiles = Word2Text.processPaths(files, settings.outputWord)
         #expect(absFiles.count == 1)
     }
 
@@ -471,7 +471,7 @@ struct word2textTests {
 
         let settings = Settings()
         let files = ["south.wrd", "east.md", "north.txt"]
-        let absFiles = Word2Text.processPaths(files, settings.reverseConversion)
+        let absFiles = Word2Text.processPaths(files, settings.outputWord)
         #expect(absFiles.count == 1)
     }
 
@@ -480,7 +480,7 @@ struct word2textTests {
 
         let settings = Settings()
         let files = ["west.wrd", "south.txt", "east.md", "north.wrd"]
-        let absFiles = Word2Text.processPaths(files, settings.reverseConversion)
+        let absFiles = Word2Text.processPaths(files, settings.outputWord)
         #expect(absFiles.count == 2)
     }
 
@@ -489,7 +489,7 @@ struct word2textTests {
 
         let settings = Settings()
         let files = ["west.text", "south.md", "east.markdown", "north.txt"]
-        let absFiles = Word2Text.processPaths(files, settings.reverseConversion)
+        let absFiles = Word2Text.processPaths(files, settings.outputWord)
         #expect(absFiles.count == 0)
     }
 
@@ -589,6 +589,22 @@ struct word2textTests {
         let file = "/Users/Gregory/Calendar/1 Café.md"
         let path = Word2Text.checkWord3Filename(file, false)
         #expect(path == "/Users/Gregory/Calendar/1 CAFÉ.WRD")
+    }
+
+
+    @Test func testCheckWord5FilenameBadCharsDoChange() async throws {
+
+        let file = "/Users/Gregory/Calendar/1:Café?.md"
+        let path = Word2Text.checkWord5Filename(file, true)
+        #expect(path == "/Users/Gregory/Calendar/1_Café_")
+    }
+
+
+    @Test func testCheckWord5FilenameBadCharsNoChange() async throws {
+
+        let file = "/Users/Gregory/Calendar/1:Café?.md"
+        let path = Word2Text.checkWord5Filename(file, false)
+        #expect(path == "/Users/Gregory/Calendar/1:Café?")
     }
 
 

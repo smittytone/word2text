@@ -1,6 +1,6 @@
 /*
     word2text
-    entities.swift
+    entities_internal.swift
 
     Copyright © 2026 Tony Smith. All rights reserved.
 
@@ -129,10 +129,10 @@ public struct Settings {
     public var includeHeaders: Bool             = false                 // Include header and footer text in Word 3 to text DEPRECATED
     public var haltOnFirstError: Bool           = false
     public var outputAsFile: Bool               = true                  // If `false`, write text to stdout
-    public var returnMarkdown: Bool             = false                 // If `true`, create Markdown from Word 3, not plain text
+    public var outputMarkdown: Bool             = false                 // If `true`, create Markdown from Word 3, not plain text
     //public var files: [String]                  = []                    // List of paths of files to process
     // FROM 0.4.0
-    public var reverseConversion: Bool          = false                 // Convert from text to Word 3
+    public var outputWord: Bool          = false                 // Convert from text to Word 3
     public var forceWrite: Bool                 = false                 // If `true`, overwrite exiting file(s)
     // FROM 0.5.0
     public var word3: Word3Settings             = Word3Settings()
@@ -164,13 +164,13 @@ public struct Conversion {
 
     FROM 0.5.0
  */
-public enum ContentType {
+public enum ContentType: UInt8 {
 
-    case plainText
-    case markdown
-    case word3
-    case word5
-    case unsupported
+    case plainText                              = 1
+    case markdown                               = 2
+    case word3                                  = 4
+    case word5                                  = 8
+    case unsupported                            = 128
 }
 
 

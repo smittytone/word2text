@@ -43,7 +43,7 @@ extension PsionWord {
     internal static func convertToText(_ document: Document, _ settings: Settings) -> StringResult {
 
         var docText = ""
-        let textType: ContentType = settings.returnMarkdown ? .markdown : .plainText
+        let textType: ContentType = settings.outputMarkdown ? .markdown : .plainText
         if textType == .markdown {
             docText = documentToMarkdown(document)
         } else {

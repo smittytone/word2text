@@ -39,7 +39,7 @@ extension PsionWord {
      - Parameters:
         - document: The Document to convert. If it has no header, none is used;
                     if it has no footer, Word's default (`%P`: page number) is used.
-        - wordData: Word 3-specific file information (see `entities.swift`).
+        - settings: The conversion parameters.
 
      - Returns: A Result containing the Word file's bytes (success) or a ProcessError (failure).
      */
@@ -169,7 +169,7 @@ extension PsionWord {
 
 
     // MARK: - Conversion Helper Functions
-    
+
     /*
      Font code for styles that don't inherit their font.
      NOTE Font codes are interpreted by the document's printer driver: with the Series 3a's
