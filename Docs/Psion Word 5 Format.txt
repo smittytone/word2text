@@ -25,7 +25,7 @@ Offset		Size		Description
 Section Table
 =============
 
-This sections is headed with a byte containing the number of longs that follow, ie. 2 x the number of «ID»-«Offset» pairs.
+This sections is headed with a byte containing the number of longs that follow, ie. 2 x the number of «ID»-«Offset» pairs. It is usually to be found at the end of the file.
 
 The Section Table may contain some or all the following sections, usually in the given order.
 
@@ -164,6 +164,7 @@ L       «Length»        Distance of last line from the bottom of the page
 L       «ID»            Always FD 00 00 10 or 0E 01 00 10 ?
 L       «Length»        Page width
 L       «Length»        Page height
+B                       Unknown single byte of value 0x00 in both test files from 5mx.
 
 Most items are self-explanatory. The header and footer must fit within the top and bottom margins.
 
