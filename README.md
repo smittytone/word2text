@@ -196,7 +196,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             let wordFilePath = "/path/to/Psion/Word/file"
             let data = try Data(contentsOf: URL(filePath: wordFilePath))
             var settings = Settings()
-            settings.returnMarkdown = true
+            settings.outputMarkdown = true
             let result = PsionWord.processFile(data, settings, wordFilePath)
 
             switch result {
@@ -221,14 +221,14 @@ You can adjust the handling of the Word file by adding parameters to the `Settin
 
 * `showinfo` — Issue logging messages during processing.
 * `includeHeaders` — Include Word document headers and footers in the processed output.
-* `returnMarkdown` — Return the processed text in Markdown format rather than plain text (the default).
+* `outputMarkdown` — Return the processed text in Markdown format rather than plain text (the default).
 
 As the example above shows, options are added by inserting them into an empty `Settings` array:
 
 ```swift
 var settings: Settings()
 settings.showInfo = true
-settings.returnMarkdown = true
+settings.outputMarkdown = true
 ```
 
 In library mode, log messages and warnings are posted via the default notification centre. The names used are `ProcessNotification.log` and `ProcessNotification.warning`.
