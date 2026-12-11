@@ -70,22 +70,31 @@ struct Word2Text {
                 argIsAValue = false
             } else {
                 switch argument {
+                    // Operational settings
                     case "-f", "--force":
                         settings.forceWrite = true
-                    case "-m", "--markdown":
-                        settings.returnMarkdown = true
                     case "-s", "--stop":
                         settings.haltOnFirstError = true
-                    case "-r", "--reverse":
-                        settings.reverseConversion = true
-                    case "-o", "--outer":
-                        settings.word3.includeHeaders = true
-                    case "-c", "--compatiblename":
-                        settings.word3.fixName = true
-                    case "-v", "--verbose":
-                        settings.showInfo = true
                     case "--stdout":
                         settings.outputAsFile = false
+                    case "-v", "--verbose":
+                        settings.showInfo = true
+                    // Conversion settings
+                    case "-m", "--markdown":
+                        settings.outputMarkdown = true
+                    case "-5", "--five":
+                        settings.outputFive = true
+                        settings.outputWord = true
+                    case "-3", "--three", "-r", "--reverse":
+                        settings.outputThree = true
+                        settings.outputWord = true
+                    case "-o", "--outer":
+                        settings.word3.includeHeaders = true
+                        settings.word5.includeHeaders = true
+                    case "-c", "--compatiblename":
+                        settings.word3.fixName = true
+                        settings.word5.fixName = true
+                    // App info settings
                     case "-h", "-help", "--help":
                         showHelp()
                         Stdio.exitApp()
@@ -111,23 +120,35 @@ struct Word2Text {
             }
         }
 
+        // FROM 0.6.0
+        // Check that incompatible flags have not been set
+        if settings.outputWord && settings.outputMarkdown {
+            Stdio.reportErrorAndExit("You cannot convert to Markdown and to Psion Word -- use `-m` or `-3`/`-5` not both or all")
+        }
+
+        if settings.outputFive && settings.outputThree {
+            Stdio.reportErrorAndExit("You cannot convert to Psion Word 3 and to Word 5 -- use `-3` or `-5` not both")
+        }
+
         // Pre-process the file list looking for directories.
         // We also take the time to rationalise the paths of passed files
-        settings.files = processPaths(files, settings.reverseConversion)
-        if settings.files.count == 0 {
-            let errorMessage = settings.reverseConversion ? "No Markdown files passed for conversion" : "No Psion Word files passed for conversion"
-            Stdio.reportErrorAndExit(errorMessage)
+        files = processPaths(files, settings.outputWord)
+        if files.count == 0 {
+            Stdio.reportErrorAndExit("No files passed for conversion")
         }
 
         // FROM 0.4.0 -- check we have extant files
-        settings.files = checkFiles(settings.files)
-        if settings.files.count == 0 {
-            let errorMessage = settings.reverseConversion ? "No Markdown files located for conversion" : "No Psion Word files located for conversion"
-            Stdio.reportErrorAndExit(errorMessage)
+        files = checkFiles(files)
+        if files.count == 0 {
+            Stdio.reportErrorAndExit("No valid files passed for conversion")
         }
 
+        // FROM 0.6.0 -- Assemble and check conversion jobs
+        settings.jobs = assembleJobs(files, settings)
+        dispatchJobs(settings)
+
         // Convert the file(s) to text/markdown
-        processFiles(settings)
+        //processFiles(settings)
 
         // All done -- exit gracefully
         Stdio.exitApp()
@@ -146,27 +167,25 @@ struct Word2Text {
      */
     internal static func processPaths(_ paths: [String], _ toPsion: Bool = false) -> [String] {
 
-        let supportedExtensions = toPsion ? ["TEXT", "TXT", "MD", "MARKDOWN", "MDOWN"] : ["WRD"]
+        //let supportedExtensions = toPsion ? ["TEXT", "TXT", "MD", "MARKDOWN", "MDOWN"] : ["", "WRD"]
         var validFiles: [String] = []
         for path in paths {
             let absolutePath = Path.getFullPath(path)
             if Path.doesPathReferenceDirectory(absolutePath) {
                 // `absolutePath` references a directory so get the file list from it
-                let directoryContentsEnumerator = FileManager.default.enumerator(atPath: absolutePath)
-                while let file = directoryContentsEnumerator?.nextObject() as? String {
-                    let extn = (file as NSString).pathExtension.uppercased()
-                    if supportedExtensions.contains(extn) {
-                        validFiles.append(absolutePath + "/" + file)
-                    }
+                let directoryURL = URL(fileURLWithPath: absolutePath, isDirectory: true)
+                let directoryContentsEnumerator = FileManager.default.enumerator(at: directoryURL,
+                                                                                 includingPropertiesForKeys: [.isDirectoryKey],
+                                                                                 options: [.skipsHiddenFiles])
+                while let fileURL = directoryContentsEnumerator?.nextObject() as? URL {
+                    // Subdirectories are enumerated anyway, so skip their own entries
+                    guard (try? fileURL.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory != true else { continue }
+                    validFiles.append(fileURL.path)
                 }
             } else {
-                // `absolutePath` references a file, so check its extension
-                let extn = (absolutePath as NSString).pathExtension.uppercased()
-                if supportedExtensions.contains(extn) {
-                    validFiles.append(absolutePath)
-                } else {
-                    Stdio.reportWarning("\(path) is not of the correct type -- it will not be processed")
-                }
+                let name = URL(fileURLWithPath: absolutePath).lastPathComponent
+                guard !name.hasPrefix(".") else { continue }
+                validFiles.append(absolutePath)
             }
         }
 
@@ -200,11 +219,213 @@ struct Word2Text {
 
 
     /**
+     Build a list of conversion-job tasks, each listing the source file path, its type
+     aned the type of the conversion target.
+
+     It's here that jobs are also approved: the input file type is matched against
+     (a) the direction of the user as given by a -m/-r/-3/-5 flag indicating the type of conversion, and
+     (b) the validity of the input file's type.
+
+     Source:    W5      W3      MD      T
+     Output:    T       T       E       E       No flag, i.e., text output
+                MD      MD      E       E       -m for Markdown output
+                W3      E       W3      W3      -r for reverse (proxy for -3)
+                W3      E       W3      W3      -3 for Word 3 output
+                E       W5      W5      W5      -5 for Word 5 output
+
+     E = Error -- source file will be ignored and a warning issued.
+
+     - Parameters:
+        - files:    The list of source files to convert.
+        - settings: The conversion parameters.
+
+     - Returns: An array of conversion jobs.
+     */
+    private static func assembleJobs(_ files: [String], _ settings: Settings) -> [Conversion] {
+
+        var jobs: [Conversion] = []
+        for file in files {
+            // Prepare a conversion task
+            var job = Conversion()
+            job.sourceFilePath = file
+
+            // Use the source file to establish its type
+            job.inputType = getFileType(file)
+            if job.inputType == .unsupported {
+                // The current file lacks either a Word 5 header/can't be accessed
+                // o lacks a known filename extension
+                if settings.haltOnFirstError {
+                    Stdio.reportErrorAndExit("File \(file) is not of an expected type")
+                } else {
+                    Stdio.reportError("File \(file) is not of an expected type and will be ignored")
+                    continue
+                }
+            }
+
+            // Set the output type based on the user-supplied generic conversion data.
+            // This comes from the flags, not the type of input file
+            if settings.outputWord {
+                job.outputType = settings.outputFive ? .word5 : .word3
+            } else {
+                job.outputType = settings.outputMarkdown ? .markdown : .plainText
+            }
+
+            // Approve or reject the job by mathing input to output requirement.
+            // For example, if W5 and W3 files are input, BOTH only be converted if the user
+            // has chosen plain text or Markdown output.
+            // If the user has chosen W5 output, only the W3 file will be converted
+            // Check we're not being asked to convert to self, e.g., Word 3 to Word 3
+            if job.outputType == job.inputType {
+                Stdio.reportWarning("File \(file) is already the requested type so it will be ignored")
+                continue
+            }
+
+            // Block unsupported text to/from Markdown conversions
+            if !permittedConversion(job) {
+                Stdio.reportWarning("File \(file) of type \(job.inputType.string()) cannot be converted to \(job.outputType.string()) so it will be ignored")
+                continue
+            }
+
+            // Add the job to the list
+            jobs.append(job)
+        }
+
+        return jobs
+    }
+
+
+    /**
+     Determine a file's content type. This will usually be a conversion source file.
+     The check looks at the filename extension if there is one. If not, it examines the
+     first 16-bytes of the to look for a Psion Word 5 header sequence.
+
+     FROM 0.6.0
+
+     - Parameters:
+        - path: The source file's absolute path.
+
+     - Returns: The file's content type, or `.unsupported` on error or an illegal file.
+     */
+    private static func getFileType(_ path: String) -> ContentType {
+
+        var type: ContentType = .plainText
+
+        // Get the filename extension, if it has one
+        let extn = (path as NSString).pathExtension.uppercased()
+        if extn.isEmpty {
+            // Possible Psion 5 file -- check the file signature by loading its first 16 bytes
+            let fileURL = URL(fileURLWithPath: path)
+            guard let wordFileHandle = try? FileHandle(forReadingFrom: fileURL) else { return .unsupported }
+            defer { try? wordFileHandle.close() }
+            guard let data = try? wordFileHandle.read(upToCount: 16) else { return .unsupported }
+
+            // Compare the loaded header bytes to the stored values
+            var index = 0
+            for byte in data.bytes {
+                // NOTE Edge-case: file is plain text but has no filename extension.
+                //      TBD what should we do in this case (permit or reject?)
+                guard byte == PsionWord5Constants.HeaderBytes[index] else { return .unsupported }
+                index += 1
+            }
+
+            return .word5
+        } else {
+            // Compare the retrieved filename extension to the list of permissible ones
+            guard ["TEXT", "TXT", "MD", "MARKDOWN", "MDOWN", "WRD"].contains(extn) else { return .unsupported }
+
+            // Look at the extension to determine the type (default is plain text)
+            if extn.hasPrefix("M") {
+                type = .markdown
+            } else if extn.hasPrefix("W") {
+                type = .word3
+            }
+        }
+
+        return type
+    }
+
+
+    /**
+     Determine whether a given conversion is permitted.
+
+     FROM 0.6.0
+
+     - Parameters:
+        - job: The conversion job.
+
+     - Returns: `true` if the conversion is permitted, otherwise `false`.
+     */
+    internal static func permittedConversion(_ job: Conversion) -> Bool {
+
+        let allowed: [UInt8] = [
+            ContentType.word5.rawValue | ContentType.markdown.rawValue, ContentType.word5.rawValue | ContentType.plainText.rawValue,
+            ContentType.word3.rawValue | ContentType.markdown.rawValue, ContentType.word3.rawValue | ContentType.plainText.rawValue,
+            ContentType.word5.rawValue | ContentType.word3.rawValue
+        ]
+
+        let match = job.inputType.rawValue | job.outputType.rawValue
+        return allowed.contains(match)
+    }
+
+
+    /**
+     Process a sequence of conversion jobs.
+
+     NOTE Each job should have been approved by this point, in `assembleJbos()`.
+
+     FROM 0.6.0
+     
+     - Parameters:
+        - settings: The processing preferences.
+     */
+     private static func dispatchJobs(_ settings: Settings) {
+
+        for job in settings.jobs {
+            // TODO Embed in a TaskGroup?
+            switch Path.getFileData(job.sourceFilePath) {
+                case .failure(let error):
+                    // Could not retrieve the file
+                    Stdio.reportError(error.localizedDescription)
+                case .success(let filedata):
+                    // Got the source file data
+                    guard !filedata.isEmpty else {
+                        outputText(.failure(ProcessError(code:.fileEmpty)), settings, job.sourceFilePath)
+                        continue
+                    }
+
+                    switch job.outputType {
+                        case .markdown, .plainText:
+                            // Convert Word 3 or Word 5 to Markdown or plain text
+                            let result = job.inputType == .word5
+                            ? PsionWord.decodeWord5(using: filedata, settings)
+                            : PsionWord.decodeWord3(using: filedata, settings)
+                            outputText(result, settings, job.sourceFilePath)
+                        case .word3, .word5:
+                            // Convert Markdown or plain text to Word 3 or Word 5
+                            // First get text from the source file date
+                            guard let sourceText = String(bytes: filedata, encoding: .utf8) else {
+                                outputWord(.failure(ProcessError(code:.fileNotUTF8)), job, settings)
+                                continue
+                            }
+
+                            let result = job.outputType == .word3
+                            ? PsionWord.encodeWord3(using: sourceText, ofType: job.inputType, settings)
+                            : PsionWord.encodeWord5(using: sourceText, ofType: job.inputType, settings)
+                            outputWord(result, job, settings)
+                        default:
+                            outputText(.failure(ProcessError(code:.badConversionSource)), settings, job.sourceFilePath)
+                    }
+            }
+        }
+    }
+
+
+    /**
      Process a sequence of Psion WRD or Text/Markdown files.
 
      - Parameters:
         - settings: The processing preferences.
-     */
+
     private static func processFiles(_ settings: Settings) {
 
         for filepath in settings.files {
@@ -212,7 +433,7 @@ struct Word2Text {
                 case .failure(let error):
                     Stdio.reportError(error.localizedDescription)
                 case .success(let filedata):
-                    if settings.reverseConversion {
+                    if settings.outputWord {
                         // Convert text or Markdown to WRD
                         guard let sourceText = String(bytes: filedata, encoding: .utf8) else {
                             outputWord(.failure(ProcessError(code:.fileNotUTF8)), settings, filepath)
@@ -236,191 +457,8 @@ struct Word2Text {
             }
         }
     }
-
-
-    /**
-     Output the result of a Text/Markdown to Psion Word conversion.
-
-     FROM 0.4.0
-
-     - Parameters:
-        - result:         The result of the conversion operation.
-        - settings:       Conversion preferences.
-        - sourceFilePath: The path of the source file, for reporting.
      */
-    private static func outputWord(_ result: DataResult, _ settings: Settings, _ sourceFilePath: String) {
-
-        switch result {
-            case .failure(let error):
-                let errorMessage = "File \(sourceFilePath) could not be converted: \(error.localizedDescription)"
-                if settings.haltOnFirstError {
-                    Stdio.reportErrorAndExit(errorMessage, Int32(error.code.rawValue))
-                } else {
-                    Stdio.reportWarning(errorMessage)
-                }
-            case .success(let fileData):
-                // Output to a file: generate the name and extension
-                let outFilePath = checkWord3Filename(sourceFilePath, settings.word3.fixName)
-                if FileManager.default.fileExists(atPath: outFilePath) {
-                    if !settings.forceWrite {
-                        let errorMessage = "File \(outFilePath) already exists -- use `--force` to overwrite"
-                        let errCode: ProcessErrorKind = .fileAlreadyExists
-                        if settings.haltOnFirstError {
-                            Stdio.reportErrorAndExit(errorMessage, Int32(errCode.rawValue))
-                        } else {
-                            Stdio.reportWarning(errorMessage)
-                        }
-                        return
-                    } else {
-                        Stdio.reportWarning("File \(outFilePath) already exists -- overwriting (`--force` flag set)")
-                    }
-                }
-
-                let outFileURL = URL(fileURLWithPath: outFilePath)
-                do {
-                    try fileData.write(to: outFileURL)
-                    if settings.showInfo {
-                        Stdio.report("File \(sourceFilePath) converted to \(outFilePath)")
-                    }
-                } catch {
-                    let errorMessage = "File \(outFilePath) could not be written"
-                    if settings.haltOnFirstError {
-                        Stdio.reportErrorAndExit(errorMessage)
-                    } else {
-                        Stdio.reportError(errorMessage)
-                    }
-                }
-        }
-    }
 
 
-    /**
-     Output the result of a Psion Word to Text/Markdown conversion.
-
-     FROM 0.4.0
-
-     - Parameters:
-        - result:         The result of the conversion operation.
-        - settings:       Conversion preferences.
-        - sourceFilePath: The path of the source file, for reporting.
-     */
-    private static func outputText(_ result: StringResult, _ settings: Settings, _ sourceFilePath: String) {
-
-        switch result {
-            case .failure(let error):
-                let errorMessage = "File \(sourceFilePath) could not be converted: \(error.localizedDescription)"
-                if settings.haltOnFirstError {
-                    Stdio.reportErrorAndExit(errorMessage, Int32(error.code.rawValue))
-                } else {
-                    Stdio.reportWarning(errorMessage)
-                }
-            case .success(let processedText):
-                // Report the processed text
-                if !settings.outputAsFile {
-                    // Output processed text to STDOUT so it's available for piping or redirection
-                    if settings.showInfo {
-                        Stdio.report("File \(sourceFilePath) converted")
-                    }
-
-                    Stdio.output(processedText)
-                } else {
-                    // Output to a file: generate the name and extension...
-                    var outFilePath = (sourceFilePath as NSString).deletingPathExtension
-                    outFilePath += settings.returnMarkdown ? ".md" : ".txt"
-                    if FileManager.default.fileExists(atPath: outFilePath) && !settings.forceWrite {
-                        Stdio.reportWarning("File \(outFilePath) already exists -- use `--force` to overwrite")
-                        return
-                    }
-
-                    do {
-                        try processedText.write(toFile: outFilePath, atomically: true, encoding: .utf8)
-                        if settings.showInfo {
-                            Stdio.report("File \(sourceFilePath) converted to \(outFilePath)")
-                        }
-                    } catch {
-                        Stdio.reportWarning("File \(outFilePath) could not be written: writing to stdout instead:")
-                        Stdio.output(processedText)
-                    }
-                }
-        }
-    }
-
-
-    /**
-     Check a proposed output filename meets the Psion 3 specification. Optionally, convert an
-     incompatible name to one that is, i.e., up to eight ASCII letters (A-Z) or digits (0-9),
-     with no initial digit. Accented letters are converted to their unaccented equivalents.
-     A name with no allowed characters becomes `DOCUMENT`.
-
-     FROM 0.5.0
-
-     - Parameters:
-        - path: The output file's full path.
-        - fixName: Convert the name if `true`, otherwise issue a warning.
-
-     - Returns: A converted name suffixed `.WRD`. The filename will always be uppercase.
-     */
-    internal static func checkWord3Filename(_ path: String, _ fixName: Bool) -> String {
-
-        var outFileURL = URL(fileURLWithPath: path).deletingPathExtension()
-        let sourceName = outFileURL.lastPathComponent
-        var name = outFileURL.lastPathComponent.uppercased()
-        var lastChange = ""
-
-        // Word 3 filenames may only contain the ASCII letters A-Z and digits 0-9.
-        // NOTE `CharacterSet.alphanumerics` and `.decimalDigits` are not used as they
-        //      include non-ASCII letters and digits, eg. `É` and `١`
-        let isAllowed: (Character) -> Bool = { $0.isASCII && ($0.isLetter || $0.isNumber) }
-        let isDigit: (Character) -> Bool = { $0.isASCII && $0.isNumber }
-
-        if !name.allSatisfy(isAllowed) {
-            if fixName {
-                // Replace accented letters with their unaccented equivalents, eg. `É` becomes `E`,
-                // then remove any remaining disallowed characters
-                name = name.folding(options: .diacriticInsensitive, locale: nil).filter(isAllowed)
-                lastChange = "removing characters from name"
-            } else {
-                lastChange = "rename before transferring to your device"
-            }
-
-            Stdio.reportWarning("The output filename (\(sourceName)) contains non-alphanumeric characters, which is not allowed by Word 3 -- \(lastChange)")
-        }
-
-        if let first = name.first, isDigit(first) {
-            if fixName {
-                // Remove the leading digits only: digits later in the name are allowed
-                name = String(name.drop(while: isDigit))
-                lastChange = "removing numbers from start of name"
-            } else {
-                lastChange = "rename before transferring to your device"
-            }
-
-            Stdio.reportWarning("The output filename (\(sourceName)) starts with a number, which is not allowed by Word 3 -- \(lastChange)")
-        }
-
-        if name.count > 8 {
-            if fixName {
-                name = String(name.prefix(8))
-                lastChange = "truncating name"
-            } else {
-                lastChange = "truncate before transferring to your device"
-            }
-
-            Stdio.reportWarning("The output filename (\(sourceName)) is longer than the 8.3 format allowed by Word 3 -- \(lastChange)")
-        }
-
-        // Fixing may have removed every character, eg. from `2024` or `---`
-        if fixName && name.isEmpty {
-            name = "DOCUMENT"
-            Stdio.reportWarning("The output filename has no characters allowed by Word 3 -- using \(name).WRD")
-        }
-
-        outFileURL = outFileURL.deletingLastPathComponent()
-        if #available(macOS 13, *) {
-            return outFileURL.appending(component: "\(name).WRD", directoryHint: .notDirectory).path
-        } else {
-            return outFileURL.path + "/\(name).WRD"
-        }
-    }
 
 }

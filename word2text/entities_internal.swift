@@ -83,7 +83,7 @@ public struct ProcessError: Error, LocalizedError {
                 return nil
             // General File Errors
             case .fileEmpty:
-                return "File not found"
+                return "File has no content"
             case .fileNotUTF8:
                 return "Source file is not UTF-8"
             case .fileAlreadyExists:
@@ -132,12 +132,13 @@ public struct Settings {
     public var outputMarkdown: Bool             = false                 // If `true`, create Markdown from Word 3, not plain text
     //public var files: [String]                  = []                    // List of paths of files to process
     // FROM 0.4.0
-    public var outputWord: Bool          = false                 // Convert from text to Word 3
+    public var outputWord: Bool                 = false                 // Convert from text to Word 3 or Word 5
     public var forceWrite: Bool                 = false                 // If `true`, overwrite exiting file(s)
     // FROM 0.5.0
     public var word3: Word3Settings             = Word3Settings()
     // FROM 0.6.0
-    public var toFive: Bool                     = false                 // Convert to Word 5
+    public var outputFive: Bool                 = false                 // Convert to Word 5
+    public var outputThree: Bool                = false                 // Convert to Word 3 (used solely for flag checks)
     public var jobs: [Conversion]               = []                    // UNUSED FOR NOW
     public var word5: Word5Settings             = Word5Settings()
 
@@ -171,6 +172,22 @@ public enum ContentType: UInt8 {
     case word3                                  = 4
     case word5                                  = 8
     case unsupported                            = 128
+
+    public func string() -> String {
+
+        switch self {
+            case .plainText:
+                return "text"
+            case .markdown:
+                return "Markdown"
+            case .word3:
+                return "Word 3"
+            case .word5:
+                return "Word 5"
+            default:
+                return "unsupported"
+        }
+    }
 }
 
 
