@@ -18,6 +18,8 @@
 		3B1141EC30C8BDA600AF046E /* entities_word5.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B1141EB30C8BD9F00AF046E /* entities_word5.swift */; };
 		3B1141ED30C8BDA600AF046E /* entities_word5.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B1141EB30C8BD9F00AF046E /* entities_word5.swift */; };
 		3B30A27D2E55A65800025C49 /* Clicore in Frameworks */ = {isa = PBXBuildFile; productRef = 3B30A27C2E55A65800025C49 /* Clicore */; };
+		3B31F6D830CC1C7500E389C2 /* output.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B31F6D730CC1C7200E389C2 /* output.swift */; };
+		3B31F6D930CC1C7500E389C2 /* output.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B31F6D730CC1C7200E389C2 /* output.swift */; };
 		3B67C6B63093958900FFB8CF /* swift_version.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B67C6B33093876D00FFB8CF /* swift_version.swift */; };
 		3B6C37C8309395F5006F185F /* help.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B6C37C7309395F3006F185F /* help.swift */; };
 		3B6C37C9309395F5006F185F /* help.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B6C37C7309395F3006F185F /* help.swift */; };
@@ -65,6 +67,7 @@
 		3B1141EB30C8BD9F00AF046E /* entities_word5.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = entities_word5.swift; sourceTree = "<group>"; };
 		3B198CE92D03B61700FE1EC9 /* LICENSE.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = LICENSE.md; sourceTree = "<group>"; };
 		3B198CEA2D03B61700FE1EC9 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+		3B31F6D730CC1C7200E389C2 /* output.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = output.swift; sourceTree = "<group>"; };
 		3B48737A2D03743C00294F25 /* word2text */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = word2text; sourceTree = BUILT_PRODUCTS_DIR; };
 		3B54EF792E57295000292910 /* CHANGELOG.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CHANGELOG.md; sourceTree = "<group>"; };
 		3B67C6B23093876D00FFB8CF /* swift.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = swift.plist; sourceTree = "<group>"; };
@@ -151,6 +154,7 @@
 			children = (
 				3BC3CB7030B49BE300BE5D32 /* constants.swift */,
 				3BF5644E2D0A270F008E58B6 /* word2text.swift */,
+				3B31F6D730CC1C7200E389C2 /* output.swift */,
 				3BD947C32E50D99D00A3245D /* convert_word.swift */,
 				3B017C7830B0487500190C97 /* word_to_document.swift */,
 				3B017C7530AF676800190C97 /* document_to_markdown.swift */,
@@ -308,6 +312,7 @@
 				3B72CE28309F2C7600E61ADA /* convert_markdown.swift in Sources */,
 				3B017C7930B0487B00190C97 /* word_to_document.swift in Sources */,
 				3BD947C42E50D99D00A3245D /* convert_word.swift in Sources */,
+				3B31F6D930CC1C7500E389C2 /* output.swift in Sources */,
 				3B67C6B63093958900FFB8CF /* swift_version.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -324,6 +329,7 @@
 				3B6C37CA30939F5E006F185F /* swift_version.swift in Sources */,
 				3BC3CB7E30B4A1C000BE5D32 /* extensions.swift in Sources */,
 				3B017C6730AF44F100190C97 /* document_to_word.swift in Sources */,
+				3B31F6D830CC1C7500E389C2 /* output.swift in Sources */,
 				3B72CE29309F2C7600E61ADA /* convert_markdown.swift in Sources */,
 				3BBE6EB230A626790066033A /* utilities.swift in Sources */,
 				3BE01B7B2D0F3D5300E1D2F4 /* entities_internal.swift in Sources */,
@@ -468,7 +474,7 @@
 				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = YES;
 				CODE_SIGN_STYLE = Manual;
 				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
-				CURRENT_PROJECT_VERSION = 55;
+				CURRENT_PROJECT_VERSION = 56;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = "";
 				"DEVELOPMENT_TEAM[sdk=macosx*]" = Y5J3K52DNA;
@@ -494,7 +500,7 @@
 				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = YES;
 				CODE_SIGN_STYLE = Manual;
 				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
-				CURRENT_PROJECT_VERSION = 55;
+				CURRENT_PROJECT_VERSION = 56;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = "";
 				"DEVELOPMENT_TEAM[sdk=macosx*]" = Y5J3K52DNA;
