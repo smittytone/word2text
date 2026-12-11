@@ -222,7 +222,7 @@ extension PsionWord {
                 paragraphs.append((.heading(level: heading.level), heading.text, true))
 
                 if settings.showInfo {
-                    log("level \(heading.level) heading found in source file.")
+                    log("Level \(heading.level) heading found in source file.")
                 }
                 continue
             }
