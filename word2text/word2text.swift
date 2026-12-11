@@ -229,7 +229,7 @@ struct Word2Text {
      Source:    W5      W3      MD      T
      Output:    T       T       E       E       No flag, i.e., text output
                 MD      MD      E       E       -m for Markdown output
-                W3      E       W3      W3      -r for reverse (proxy for -3)
+                W3      E       W3      W3      -r for reverse (DEPRECATED, used as a proxy for -3)
                 W3      E       W3      W3      -3 for Word 3 output
                 E       W5      W5      W5      -5 for Word 5 output
 
@@ -421,6 +421,9 @@ struct Word2Text {
 
 
     /**
+
+     REMOVE PRIOR TO RELEASE
+
      Process a sequence of Psion WRD or Text/Markdown files.
 
      - Parameters:

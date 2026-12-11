@@ -35,21 +35,23 @@ extension Word2Text {
     internal static func showHelp() {
 
         let helpText = """
-            Convert a Psion Series 3 Word document to plain text or Markdown.
+            Convert a Psion Series 3 Word document to plain text or Markdown... and back again.
 
             \(String(.bold))USAGE\(String(.normal))
                 word2text [-s] [-o] [-v] [-h] file(s)
 
             \(String(.bold))OPTIONS\(String(.normal))
                 -m | --markdown         Convert to Markdown format. Default: false (plain text output).
-                -o | --outer            Include outer Psion Word content (header and footer) in output.
                 -r | --reverse          Convert a plain text or Markdown file to a Psion Word file.
+                -o | --outer            Include outer Psion Word content (header and footer) in output.
                 -c | --compatiblename   When converting to Word 3, update the output .WRD filename to
                                         be Psion 3 compatible.
+                
                 -s | --stop             Stop on first file that can't be converted. Default: false.
                 -f | --force            Overwrite an existing file. Default: false.
-                --stdout                Output generated plain text or Markdown (not .WRD) to stdout.
                 -v | --verbose          Show progress information. Otherwise only errors are shown.
+                --stdout                Output generated plain text or Markdown (not Word) to stdout.
+                
                 -h | --help             This help screen.
                 --version               Show version information.
 
