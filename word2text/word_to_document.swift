@@ -475,7 +475,7 @@ extension PsionWord {
 
         // FROM 0.5.0
         // Prepare the format string for log output
-        let format = "%0\(String(textLength).count)d"
+        let format = "%0\(String(textLength).count)ld"
 
         // Stop when the text is used up, or when there isn't a whole block unit left to read
         while textIndex < textLength && recordIndex + PsionWord3Constants.BlockUnitLength <= data.endIndex {
