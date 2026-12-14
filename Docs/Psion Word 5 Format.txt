@@ -97,8 +97,8 @@ The normal style definition is special. All other styles are based upon it (thou
 
 The hotkey contains an «ASCII» character encoded in a long. That means that all but the first byte of the long always equal 00.
 
-Hotkeys
-=======
+Style Hotkeys
+=============
 
 Now follow all the hotkeys used to call up the styles quickly. This is a «BListL» of hotkeys. Each hotkey is  an «ASCII» character encoded in a long. That means that all but the first byte of the long always equal 00.
 
@@ -128,6 +128,7 @@ Style IDs
 =========
 
 Styles are numbered from FF down, in the order they are defined in the «Word Other Styles» section. The normal style, as defined in thee «Word Normal Style» section, always has number 00.
+
 The Word Style ID is a Byte containing this number.
 
 If you use the default Word template file, you will have the non-removable styles below:
@@ -199,19 +200,19 @@ This section describes how the text of a «Text Section» is formatted.
 
 There are a couple of levels on which the layout can be expressed. Most global are the styles. If available, they are described in the «Word Styles Section», and referenced here. But not each Text Layout Section uses styles.
 
-One down is the «Text Layout Paragraph Type List»; it contains a sort of unnamed styles. They are generated automatically.
+One down is the «Text Layout Paragraph Type List»; it contains unnamed styles. They are generated automatically.
 
 Each paragraph is mentioned in the «Text Layout Paragraph Element List». It either contains a reference to a «Text Layout Paragraph Type» or it contains the «Paragraph Layout Codes» and the number of «Character Layout Codes» for this paragraph.
 
 The whole list of «Character Layout Codes» is found at the end in the «Text Layout Inline List». These are the only way in which in-paragraph layouts can be expressed.
 
     Data                                  Description
-    W                                     Section with (01 00) or without (00 00) style indicators
+    W                                     With (01 00) or without (00 00) style indicators
     «Text Layout Paragraph Type List»
     «Text Layout Paragraph Element List»
     «Text Layout Inline List»
 
-If the first word indicates that this is  style-less section, the «Text Layout Paragraph Type List» and the «Text Layout Paragraph Element List» contain no style references.
+If the first word indicates that this is style-less section, the «Text Layout Paragraph Type List» and the «Text Layout Paragraph Element List» contain no style references.
 
 Paragraph Type List
 ===================
@@ -222,9 +223,9 @@ This is a «BListE» of the following Paragraph Type elements:
 
     Data                           Description
     L                              Type number
-    «Paragraph Layout List»        Layout codes
-(*) «Word Style ID»                Style indicator
-    «Character Layout List»        Layout codes
+    «Paragraph Layout Code List»   Layout Codes (each x bytes: type followed by type-dependent data)
+(*) B «Word Style ID»              Style indicator
+    «Character Layout Code List»   Layout codes (each x bytes: type followed by type-dependent data)
 
 All Paragraph Type elements have a unique number, as expressed in the Type number. Normally, they are simply numbered from 01 00 00 00 upwards.
 
@@ -354,17 +355,17 @@ The substitution patterns are BlistBs. Their encoding is unclear; %*J%:1%T%B is 
 Layout Codes
 ------------
 
-There are two kinds of layout codes: those which always modify a whole pragraph, and those which modify one or more characters. They are always kept strictly separate. A layout code consists of a type byte, followed by one or more modifier bytes. All rcognized codes are listed below.
+There are two kinds of layout codes: those which always modify a whole pragraph, and those which modify one or more characters. They are always kept strictly separate. A layout code consists of a type byte, followed by one or more modifier bytes. All recognized codes are listed below.
 
-Paragraph Layout List
-=====================
+Paragraph Layout Code List
+==========================
 
 A Paragraph Layout List is a «LListB» of «Paragraph Layout Codes». Paragraph Layout Codes are almost always found in this form.
 
 Paragraph Layout Codes
 ======================
 
-As explained above, a Paragraph Layout Code consists of a type byte, telling what kind of layout code this is, followed by a type-dependent amount of data.
+A Paragraph Layout Code consists of a type byte, telling what kind of layout code this is, followed by a type-dependent amount of data.
 
 Type	Size	Data		Description
 01		3B		«Color»	    Background color
@@ -391,7 +392,7 @@ Type	Size	Data		Description
 16		L		«Length»	Set standard (left) tabs interval
 17		5B		«Tab»		Set extra tab
 
-The first line of a paragraph can have a different indentation than the other lines. This indentation length is always relative to the normal indentation, and can be positive (more to the right) or negative (more to the left). Combined with bulltes, things are slightly different (see below).
+The first line of a paragraph can have a different indentation than the other lines. This indentation length is always relative to the normal indentation, and can be positive (more to the right) or negative (more to the left). Combined with bullets, things are slightly different (see below).
 
 Borders can be made to be drawn beyond the standard margins, by specifying the amount of space between them and the text. This is always a positive value.
 
@@ -407,7 +408,6 @@ Offset	Data	    Description
 0001	L			Thickness (always 01 for types 02 to 06)
 0005	«Color»	    Color of border
 0008	B			Unknown (always 00 or 01 ?)
-0009
 
 The border type can have the following values:
 
@@ -429,11 +429,11 @@ A Bullet description is a «BListB». The complete structure is given below, inc
 
 	Offset	Data		Description
 	0000	B			Size of the remainder of this section in bytes
-	0001	«Size»		Font size of bullet in points
+	0001	L «Size»	Font size of bullet in points
 	0005	B			Character used for bullet in «ASCII»
 	0006	B			Indent after bullet on (01) or off (00)
-	0007	«Color»	Color of bullet
-	0008 	«Font»		Font from which the bullet is taken (always Swiss?)
+	0007	3B «Color»	Color of bullet
+	000A 	«Font»		Font from which the bullet is taken (always Swiss?)
 
 The combination of indents and bullets is somewhat involved. If Indent After Bullet is off, everything works as expected: the bullet is located at the first line indent, and the text starts right after it. If it is on, the bullet is located at the minmum of first line indent and left indent; the text (including the first line) is located at the maximum of first line indent and left indent.
 
@@ -445,7 +445,6 @@ In addition to the default left tabs, which are found at regular intervals, more
 	Offset	Data		Description
 	0000	«Length»	Location of the tab, relative to the left margin
 	0004	B			Tab type (see below)
-	0005
 
 There are three kinds of tabs. They specify the anchoring of the text just after the tab: either the first character, the centre character or the last character.
 
@@ -541,7 +540,7 @@ Sometimes, we need to talk about individual bits. A byte has 8 bits; bit 0 is th
 Lists
 =====
 
-A list consists of an indication of its length, followed by <length> elements. In our terminology, xListy, the first letter, x, indicates how the length is encoded: in a byte (B), word (W), long (L), special (S) or extra (X). The last letter, y, indicates the size of each element in the list: bytes (B), words (W), longs (L) or elements as described (E). For example, a BListB comprise a byte to hold the length (l), followed by l bytes. An LListW uses a long to encode the length, counted in words.
+A list consists of an indication of its length, followed by <length> elements. In our terminology, xListy, the first letter, x, indicates how the length is encoded: in a byte (B), word (W), long (L), special (S) or extra (X). The last letter, y, indicates the size of each element in the list: bytes (B), words (W), longs (L) or elements as described (X). For example, a BListB comprise a byte to hold the length (l), followed by l bytes. An LListW uses a long to encode the length, counted in words.
 
 The special and extra encodings are both used in cases where it is unclear how big a number needs to be represented. Both use an expandable scheme to encode numbers.
 
