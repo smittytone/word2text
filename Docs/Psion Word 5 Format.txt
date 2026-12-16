@@ -80,10 +80,10 @@ Word Styles Section
 
 This section contains data about the styles used, both internal default styles and user-defined ones. It consists of the following parts:
 
-    «Word Normal Style»
-    «Word Style Hotkeys»
-    «Word Other Styles»
-    «Word Style Trailer»
+    «Normal Style»
+    «Style Hotkeys»
+    «Other Styles»
+    «Style Trailer»
 
 Normal Style
 ============
@@ -102,16 +102,16 @@ Style Hotkeys
 
 Now follow all the hotkeys used to call up the styles quickly. This is a «BListL» of hotkeys. Each hotkey is  an «ASCII» character encoded in a long. That means that all but the first byte of the long always equal 00.
 
-The hotkeys are given in the same order as the styles in the  «Word Other Styles» section. The amount of hotkeys given here and the amount of styles are always equal.
+The hotkeys are given in the same order as the styles in the «Other Styles» section. The amount of hotkeys given here and the amount of styles are always equal.
 
 If no hotkey is defined for a style, a value of 00 00 00 00 is used instead.
 
 Other Styles
 ============
 
-This section contains the definitions of all styles, excluding the Normal style, which is defined in the «Word Normal Style» section.
+This section contains the definitions of all styles, excluding the Normal style, which is defined in the «Normal Style» section.
 
-The hotkeys are given in the same order as the hotkeys in the «Word Style Hotkeys» section. The amount of styles given here and the amount of hotkeys are always equal.
+The hotkeys are given in the same order as the hotkeys in the «Style Hotkeys» section. The number of styles given here and the number of hotkeys are always equal.
 
 This is a «BListE» of the following elements:
 
@@ -127,7 +127,7 @@ Two Style kind IDs are found: 4C 00 00 10 for default styles that can not be rem
 Style IDs
 =========
 
-Styles are numbered from FF down, in the order they are defined in the «Word Other Styles» section. The normal style, as defined in thee «Word Normal Style» section, always has number 00.
+Styles are numbered from FF down, in the order they are defined in the «Other Styles» section. The normal style, as defined in the «Normal Style» section, always has number 00.
 
 The Word Style ID is a Byte containing this number.
 
@@ -198,26 +198,26 @@ Text Layout Section
 
 This section describes how the text of a «Text Section» is formatted.
 
-There are a couple of levels on which the layout can be expressed. Most global are the styles. If available, they are described in the «Word Styles Section», and referenced here. But not each Text Layout Section uses styles.
+There are a couple of levels on which the layout can be expressed. Most global are the styles. If available, they are described in the Word Styles section, and referenced here. But not each Text Layout section uses styles.
 
-One down is the «Text Layout Paragraph Type List»; it contains unnamed styles. They are generated automatically.
+One down is the Paragraph Type List -- it contains unnamed styles. They are generated automatically.
 
-Each paragraph is mentioned in the «Text Layout Paragraph Element List». It either contains a reference to a «Text Layout Paragraph Type» or it contains the «Paragraph Layout Codes» and the number of «Character Layout Codes» for this paragraph.
+Each paragraph is mentioned in the Paragraph Element List. It either contains a reference to a Paragraph Type or it contains the Paragraph Layout Codes and the Character Layout Codes for this paragraph.
 
-The whole list of «Character Layout Codes» is found at the end in the «Text Layout Inline List». These are the only way in which in-paragraph layouts can be expressed.
+The whole list of Character Layout Codes is found at the end in the Inline List. These are the only way in which in-paragraph layouts can be expressed.
 
     Data                                  Description
     W                                     With (01 00) or without (00 00) style indicators
-    «Text Layout Paragraph Type List»
-    «Text Layout Paragraph Element List»
-    «Text Layout Inline List»
+    «Paragraph Type List»
+    «Paragraph Element List»
+    «Inline List»
 
-If the first word indicates that this is style-less section, the «Text Layout Paragraph Type List» and the «Text Layout Paragraph Element List» contain no style references.
+If the first word indicates that this is style-less section, the «Paragraph Type List» and the «Paragraph Element List» contain no style references.
 
 Paragraph Type List
 ===================
 
-These are a sort of unnamed styles. They are referenced in the «Text Layout Paragraph Element List». They are only used for paragraphs whose characters all have the same layout.
+These are a sort of unnamed styles. They are referenced in the «Paragraph Element List». They are only used for paragraphs whose characters all have the same layout.
 
 This is a «BListE» of the following Paragraph Type elements:
 
