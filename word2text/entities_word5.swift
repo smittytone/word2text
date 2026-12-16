@@ -49,12 +49,211 @@ public struct Word5Settings {
  */
 public enum PsionWord5RecordType: UInt32 {
 
-    case wordStatus                     = 0x43020010
-    case wordStyles                     = 0x04010010
-    case pageLayout                     = 0x05010010
-    case text                           = 0x06010019
-    case textLayout                     = 0x43010010    // May not be present
-    case appID                          = 0x89000010
-    case password                       = 0xCD000010    // May not be present
+    case status                         = 0x10000243
+    case styles                         = 0x10000104
+    case pageLayout                     = 0x10000105
+    case text                           = 0x10000106
+    case textFormat                     = 0x10000143    // May not be present
+    case appID                          = 0x10000089
+    case password                       = 0x100000CD    // May not be present
+
+    public var string: String {
+        switch self {
+            case .status:
+                return "Status"
+            case .styles:
+                return "Styles"
+            case .pageLayout:
+                return "Page Layout"
+            case .text:
+                return "Text"
+            case .textFormat:
+                return "Text Format"
+            case .appID:
+                return "App ID"
+            case .password:
+                return "Encryption Password"
+        }
+    }
 }
+
+
+public struct PsionWord5RecordOffsets {
+
+    var text: ByteRange                    = ByteRange()
+    var textLayout: ByteRange              = ByteRange()
+    var pageLayout: ByteRange              = ByteRange()
+    var appID: ByteRange                   = ByteRange()
+    var styles: ByteRange                  = ByteRange()
+
+    public init() { }
+}
+
+
+public struct ByteRange {
+
+    var start: Int                      = 0
+    var end: Int                        = 0         // Last byte index + 1
+
+    public init() { }
+}
+
+
+public enum PsionWord5LengthIndicator {
+
+    case Byte
+    case Word
+    case Long
+}
+
+
+public struct PsionWord5Style {
+
+    var backgroundColour: String            = "000000"
+    var leftIndent                          = 0
+    var rightIndent                         = 0
+    var firstIndent                         = 0
+    var alignment: PsionWord5Alignment      = .left
+    var vertical: PsionWord5Alignment       = .verticalTop
+    var lineSpacing                         = 0
+    var lineSpacingIsExact                  = false
+    var before                              = 0
+    var after                               = 0
+    var keepOnPage                          = false
+    var keepTogether                        = false
+    var nextPage                            = false
+    var allowWidows                         = true
+    var wrapSheetData                       = false
+    var tabInterval                         = 8
+    var tabs: [PsionWord5Tab]               = []
+    var borders: PsionWord5Border           = PsionWord5Border()
+    var bullets: [PsionWord5Bullet]         = []
+}
+
+
+public struct PsionWord5Bullet {
+
+    var fontSize: Double                    = 12.0
+    var bullet: String                      = "•"
+    var postIndent                          = true
+    var colour: String                      = "000000"
+    var font: PsionWord5Font                = .swiss
+}
+
+
+public struct PsionWord5Tab {
+
+    var type: PsionWord5TabType             = .left
+    var indent                              = 0
+}
+
+
+public struct PsionWord5Border {
+
+    var textOffset                          = 0
+    var top: PsionWord5Line                 = PsionWord5Line()
+    var bottom: PsionWord5Line              = PsionWord5Line()
+    var left: PsionWord5Line                = PsionWord5Line()
+    var right: PsionWord5Line               = PsionWord5Line()
+
+}
+
+
+public struct PsionWord5Line {
+
+    var type: PsionWord5LineType            = .none
+    var thickness: Int                      = 1
+    var colour: String                      = "000000"
+    var unknown: UInt8                      = 0                 // Final byte of record, see Docs
+}
+
+
+public struct PsionWord5BlockType {
+
+    var type: Int                           = -1
+    var style: PsionWord5Style?             = nil
+    var emphasis: PsionWord5Emphasis?       = nil
+    var styleID: Int                        = -1                // If the parent structure indicates
+}
+
+
+public struct PsionWord5Block {
+
+    var count                               = 0                 // The number of characters in the block
+    var type                                = 0                 // A PsionWord5BlockType indicator: the block's Type
+    var styleID                             = -1                // Used IF the parent structure indicates it has styles and type == 0
+    var style: PsionWord5Style?             = nil               // Used IF type == 0
+    var inlineCount                         = 0                 // Used IF type == 0
+
+    var emphasis: PsionWord5Emphasis?       = nil
+}
+
+
+
+public struct PsionWord5Emphasis {
+
+    var something                           = false             // ?
+    var colour                              = "000000"
+    var backgroundColour                    = "000000"          // May NOT be background...
+    var reverseText                         = false             // ?
+    var fontSize: Double                    = 12.0
+    var italic                              = false
+    var bold                                = false
+    var baseline: PsionWord5TabBaseline     = .none
+    var underline                           = false
+    var strikethrough                       = false
+    var font: PsionWord5Font                = .swiss
+    var unknown                             = false             // ?
+    var unknown5MX                          = false             // ?
+}
+
+
+public enum PsionWord5Alignment: UInt8 {
+
+    case left                               = 0
+    case centre                             = 1
+    case right                              = 2
+    case justified                          = 3
+    case verticalTop                        = 4
+    case verticalCentre                     = 5
+    case verticalBottom                     = 6
+}
+
+
+public enum PsionWord5LineType: UInt8 {
+
+    case none                               = 0
+    case solidSingle                        = 1
+    case solidDouble                        = 2
+    case dot                                = 3
+    case dash                               = 4
+    case dotDash                            = 5
+    case dotDotDash                         = 6
+}
+
+
+public enum PsionWord5Font: UInt8 {
+
+    case swiss                              = 0
+    case arial                              = 1
+    case courier                            = 2
+    case times                              = 3
+ }
+
+
+public enum PsionWord5TabType: UInt8 {
+
+    case left                               = 1
+    case centre                             = 2
+    case right                              = 3
+}
+
+
+public enum PsionWord5TabBaseline: UInt8 {
+
+    case none                               = 0
+    case superscript                        = 1
+    case `subscript`                        = 2
+}
+
 

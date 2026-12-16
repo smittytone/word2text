@@ -60,6 +60,8 @@ public enum ProcessErrorKind: Int, Error {
     case badWord3TextTooLong                            = 38
     case badWord3FileTruncated                          = 39
     // Psion Word 5 Errors
+    case badWord5FileType                               = 50
+    case word5FileEncrypted                             = 51
 
 }
 
@@ -94,8 +96,8 @@ public struct ProcessError: Error, LocalizedError {
             // Psion Word 3 Errors
             case .badWord3FileType:
                 return "Not a Psion Series 3 Word file"
-            case .word3FileEncrypted:
-                return "Word file is encrypted"
+            case .word3FileEncrypted, .word5FileEncrypted:
+                return "Word file is encrypted and such files are not supported"
             case .badWord3RecordLengthFileInfo,
                  .badWord3RecordLengthPrinterConfig,
                  .badWord3RecordLengthStyleDefinition,
@@ -115,6 +117,10 @@ public struct ProcessError: Error, LocalizedError {
                 } else {
                     return "Text too long for a Psion Word file (max. 64KB)"
                 }
+            // Psion Word 5 Errors
+            case .badWord5FileType:
+                return "Not a Psion Series 5 Word file"
+
         }
     }
 }

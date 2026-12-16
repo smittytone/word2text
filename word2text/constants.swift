@@ -105,6 +105,9 @@ public struct PsionWord3Constants {
 public struct PsionWord5Constants {
 
     static let HeaderBytes: [UInt8]                 = [0x37, 0x00, 0x00, 0x10, 0x6D, 0x00, 0x00, 0x10, 0x7F, 0x00, 0x00, 0x10, 0xFE, 0x9F, 0x08, 0x55]
+    static let HeaderLength                         = 16
+    static let PreambleLength                       = 20                    // Header length + 4-byte section table offset
     static let SectionTableOffset                   = 0x10
+    static let FontSizeDivisor: Double              = 20.0                  // Read values are multiples of 1/20 pt
 }
 

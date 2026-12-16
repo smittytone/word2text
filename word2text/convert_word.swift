@@ -34,6 +34,8 @@ public struct PsionWord {
     /**
      Convert an individual Word 3 file to Markdown or plain text.
 
+     PUBLIC API
+
      FROM 0.5.0
 
      - Parameters:
@@ -42,21 +44,16 @@ public struct PsionWord {
 
      - Returns: A Result containing the converted text (success) or a ProcessError embedding the error code (failure).
      */
-    static public func decodeWord3(using wordData: Data, _ settings: Settings) -> StringResult {
+    public static func decodeWord3(using wordData: Data, _ settings: Settings) -> StringResult {
 
-        switch makeDocument(from: wordData, ofType: .word3, settings) {
-            case .failure(let error):
-                return .failure(error)
-            case .success(let document):
-                return convertToText(document, settings)
-        }
+        return decodeWord(wordData, settings, false)
     }
 
 
     /**
      Convert an individual Word 5 file to Markdown or plain text.
 
-     PLACEHOLDER
+     PUBLIC API
 
      FROM 0.6.0
 
@@ -66,9 +63,27 @@ public struct PsionWord {
 
      - Returns: A Result containing the converted text (success) or a ProcessError embedding the error code (failure).
      */
-    static public func decodeWord5(using wordData: Data, _ settings: Settings) -> StringResult {
+    public static func decodeWord5(using wordData: Data, _ settings: Settings) -> StringResult {
 
-        switch makeDocument(from: wordData, ofType: .word5, settings) {
+        return decodeWord(wordData, settings, true)
+    }
+
+
+    /**
+     Convert an individual Word file to Markdown or plain text.
+
+     FROM 0.6.0
+
+     - Parameters:
+        - wordData:   The loaded Word 5 file bytes.
+        - settings:   Conversion parameters.
+        - isWordFive: `true` if the source file is Word 5, otherwise `false`.
+
+     - Returns: A Result containing the converted text (success) or a ProcessError embedding the error code (failure).
+     */
+    private static func decodeWord(_ wordData: Data, _ settings: Settings, _ isWordFive: Bool) -> StringResult {
+
+        switch makeDocument(from: wordData, ofType: isWordFive ? .word5 : .word3, settings) {
             case .failure(let error):
                 return .failure(error)
             case .success(let document):
@@ -90,7 +105,7 @@ public struct PsionWord {
 
      - Returns: A Result containing the text (success) or a ProcessError embedding the error code (failure).
      */
-    static public func processFile(_ data: ArraySlice<UInt8>, _ filepath: String = "", _ settings: Settings? = nil) -> StringResult {
+    public static func processFile(_ data: ArraySlice<UInt8>, _ filepath: String = "", _ settings: Settings? = nil) -> StringResult {
 
         var compSettings = Settings()
         if settings != nil {
@@ -109,7 +124,7 @@ public struct PsionWord {
 
      DEPRECATED--Use `decodeWord3()` instead. Retained for TEMPORARY backwards compatibility.
      */
-    static public func processFile(_ data: Data, _ settings: Settings? = nil, _ filepath: String = "") -> StringResult {
+    public static func processFile(_ data: Data, _ settings: Settings? = nil, _ filepath: String = "") -> StringResult {
 
         var compSettings = Settings()
         if settings != nil {
