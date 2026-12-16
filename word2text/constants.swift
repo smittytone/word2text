@@ -108,6 +108,7 @@ public struct PsionWord5Constants {
     static let HeaderLength                         = 16
     static let PreambleLength                       = 20                    // Header length + 4-byte section table offset
     static let SectionTableOffset                   = 0x10
+    static let HeaderRecordPageLayoutOffset         = 21
     static let FontSizeDivisor: Double              = 20.0                  // Read values are multiples of 1/20 pt
 }
 

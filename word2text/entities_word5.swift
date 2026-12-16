@@ -81,7 +81,7 @@ public enum PsionWord5RecordType: UInt32 {
 public struct PsionWord5RecordOffsets {
 
     var text: ByteRange                    = ByteRange()
-    var textLayout: ByteRange              = ByteRange()
+    var textFormat: ByteRange              = ByteRange()
     var pageLayout: ByteRange              = ByteRange()
     var appID: ByteRange                   = ByteRange()
     var styles: ByteRange                  = ByteRange()
