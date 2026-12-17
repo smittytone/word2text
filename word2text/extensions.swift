@@ -37,3 +37,15 @@ extension String {
         return self.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
     }
 }
+
+
+extension Int {
+
+    /**
+     Treat the Int as an Ascii value and return it as a string
+     */
+    var asciiString: String {
+
+        UnicodeScalar(self).map { String(Character($0)) } ?? ""
+    }
+}
