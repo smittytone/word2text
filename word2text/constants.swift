@@ -110,5 +110,6 @@ public struct PsionWord5Constants {
     static let SectionTableOffset                   = 0x10
     static let HeaderRecordPageLayoutOffset         = 21
     static let FontSizeDivisor: Double              = 20.0                  // Read values are multiples of 1/20 pt
+    static let NonRemovableStyleType                = 0x1000004C
 }
 

@@ -281,7 +281,9 @@ extension PsionWord {
             }
         }
 
-        // Assmemble the internal document
+        let (definedStyle, value) = decodeWord5Styles(wordData[offsets.styles.start..<offsets.styles.end], settings.showInfo)
+
+        // Assemble the internal document
         var document = Document()
         document.paragraphs = makeParagraphsFive(wordData[...], offsets, settings.showInfo)
         if document.paragraphs.count == 0 {
@@ -520,9 +522,8 @@ extension PsionWord {
                 }
             } else {
                 // This is unemphasised text, but TODO should be styled. For now just make a plain Span
-                let baseBytes = textBytes[textIndex..<(textIndex + block.count)]
                 var span = Span()
-                span.text = decodeWord5Text(baseBytes).trimmingCharacters(in: .whitespacesAndNewlines)
+                span.text = decodeWord5Text(textBytes[textIndex..<(textIndex + block.count)]).trimmingCharacters(in: .whitespacesAndNewlines)
 
                 // Assume defined styles for now
                 if let style = paragraphTypes[block.type] {
@@ -797,9 +798,111 @@ extension PsionWord {
 
     // MARK: - Word 5 Data Decoders
 
+    /**
+     Decode a Word 5 Styles section.
+
+     FROM 0.6.0
+
+     - Parameters:
+        - data:  A slice of the loaded file bytes.
+        - doLog: Should log messages be emitted.
+
+     - Returns: A dictionary of Word 5 Styles plus the number of file bytes used to encode them.
+     */
+    private static func decodeWord5Styles(_ data: ArraySlice<UInt8>, _ doLog: Bool) -> ([Int: PsionWord5FullStyle], Int) {
+
+        var index = data.startIndex
+        var styles: [Int: PsionWord5FullStyle] = [:]
+
+        // Get the Normal Style (always ID 0x00)
+        var normal = PsionWord5FullStyle()
+        normal.id = 0x00
+
+        // Get the Style Code list (LListB) byte count
+        let (style, styleDelta) = getWord5Style(data[index..<data.endIndex], doLog)
+        normal.style = style
+        index += styleDelta
+
+        // Get the Emphasis Code list (LListB) byte count
+        let (emphasis, emphasisDelta) = getWord5Emphasis(data[index..<data.endIndex], doLog)
+        normal.emphasis = emphasis
+        index += emphasisDelta
+
+        normal.hotkey = getLongValue(data[index...(index + 3)]).asciiString
+        index += 4
+
+        styles[normal.id] = normal
+
+        // Get the Hotkeys
+        // Ignore for now
+        var hotkeys: [String] = []
+        let keyCount = Int(data[index])
+        index += 1
+        for _ in 0..<keyCount {
+            let key = getLongValue(data[index...(index + 3)])
+            hotkeys.append(key != 0 ? key.asciiString : "")
+            index += 4
+        }
+
+        // Get Other Styles
+        let styleCount = Int(data[index])
+        index += 1
+
+        if doLog {
+            log("\(styleCount) defined Styles plus Normal detected:")
+        }
+
+        if doLog && keyCount != styleCount {
+            warning("    Hotkey and defined-style count mismatch (\(keyCount):\(styleCount)")
+        }
+
+        var baseID = 0xFF
+        for _ in 0..<styleCount {
+            var style = PsionWord5FullStyle()
+            let startIndex = index
+
+            // Get the name
+            let (name, nameDelta) = getStringValue(data[index..<data.endIndex])
+            index += nameDelta
+            style.name = name
+            style.id = baseID
+            style.hotkey = hotkeys[0xFF - baseID]
+            baseID -= 1
+
+            // Get the Type
+            let type = getLongValue(data[index...(index + 3)])
+            index += 4
+            style.isRemovable = type != PsionWord5Constants.NonRemovableStyleType
+
+            // Get the outline level
+            style.outlineLevel = getLongValue(data[index...(index + 3)])
+            index += 4
+
+            // Get the Emphasis Code list (LListB) byte count
+            let (semphasis, semphasisDelta) = getWord5Emphasis(data[index..<data.endIndex], doLog)
+            style.emphasis = semphasis
+            index += semphasisDelta
+
+            // Get the Style Code list (LListB) byte count
+            let (sstyle, sstyleDelta) = getWord5Style(data[index..<data.endIndex], doLog)
+            style.style = sstyle
+            index += sstyleDelta
+
+            styles[style.id] = style
+
+            if doLog {
+                log("  Style found: \(style.name), ID: \(String(format: "0x%02X", style.id)) at \(String(format: "0x%08X", startIndex))")
+            }
+        }
+
+        let testByte = data[index]
+        print("DEBUG: TAIL BYTE: \(String(format: "0x%02X", testByte))")
+        return (styles, index - data.startIndex)
+    }
+
 
     /**
-     Convert the
+     Decode the Text Format section's Block Types sub-section/.
 
      FROM 0.6.0
 
@@ -1341,7 +1444,7 @@ extension PsionWord {
         let recordBytes = Int(data[data.startIndex])
         var bullet = PsionWord5Bullet()
         bullet.fontSize = Double(getLongValue(data[(data.startIndex + 1)...(data.startIndex + 4)])) / PsionWord5Constants.FontSizeDivisor
-        bullet.bullet = String(data[data.startIndex + 5]) // FIX TO USE VALUE AS ASCII CODE
+        bullet.bullet = Int(data[data.startIndex + 5]).asciiString
         bullet.postIndent = data[data.startIndex + 6] != 0
         bullet.colour = String(format: "%02X%02X%02X", data.startIndex + 7, data.startIndex + 8, data.startIndex + 9)
         let (font, _) = decodeFont(data[(data.startIndex + 10)..<data.endIndex])
@@ -1527,4 +1630,44 @@ extension PsionWord {
         // ERROR
         return (-1, -1)
     }
+
+
+    /**
+
+     Length described        Length of indicator        Value of indicator        How to recognize
+     00000000 - 0000003F        B                            4 * length + 2        First byte & 03 == 02
+     00000080 - 00001FFF        W                            8 * length + 5        First byte & 07 == 05
+
+
+     */
+    internal static func getSpecialValue(_ data: ArraySlice<UInt8>) -> (Int, Int) {
+
+        let first = data[data.startIndex]
+        if first & 0x03 == 0x02 {
+            // Byte indicates length
+            let indicator = Int(first)
+            return ((indicator - 2) / 4, 1)
+        } else if first & 0x07 == 0x05 {
+            // Word indicates length
+            let indicator = getWordValue(data[(data.startIndex)...(data.startIndex + 1)])
+            return ((indicator - 5) / 8, 2)
+        }
+
+        // ERROR
+        return (-1, -1)
+    }
+
+
+    internal static func getStringValue(_ data: ArraySlice<UInt8>) -> (String, Int) {
+
+        var index = data.startIndex
+        let (stringSize, length) = getSpecialValue(data[index...(index + 1)])
+        index += length
+        guard length != -1 else { return ("", -1) }
+        guard index + stringSize <= data.endIndex else { return ("", -1) }
+
+        // Get the text as bytes then convert to a String
+        return (decodeWord5Text(data[index..<(index + stringSize)]), index + stringSize - data.startIndex)
+    }
+
 }

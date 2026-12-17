@@ -99,11 +99,35 @@ public struct ByteRange {
 }
 
 
-public enum PsionWord5LengthIndicator {
+public struct PsionWord5BlockType {
 
-    case Byte
-    case Word
-    case Long
+    var type: Int                           = -1
+    var style: PsionWord5Style?             = nil
+    var emphasis: PsionWord5Emphasis?       = nil
+    var styleID: Int                        = -1                // If the parent structure indicates
+}
+
+
+public struct PsionWord5Block {
+
+    var count: Int                          = 0                 // The number of characters in the block
+    var type: Int                           = 0                 // A PsionWord5BlockType indicator: the block's Type
+    var styleID: Int                        = -1                // Used IF the parent structure indicates it has styles and type == 0
+    var inlineCount: Int                    = 0                 // Used IF type == 0
+    var style: PsionWord5Style?             = nil               // Used IF type == 0
+    var emphasis: PsionWord5Emphasis?       = nil
+}
+
+
+public struct PsionWord5FullStyle {
+
+    var id: Int                             = -1
+    var name: String                        = "Normal"
+    var outlineLevel: Int                   = 0
+    var isRemovable: Bool                   = true
+    var style: PsionWord5Style?             = nil
+    var emphasis: PsionWord5Emphasis?       = nil
+    var hotkey: String                      = ""
 }
 
 
@@ -116,14 +140,14 @@ public struct PsionWord5Style {
     var alignment: PsionWord5Alignment      = .left
     var vertical: PsionWord5Alignment       = .verticalTop
     var lineSpacing                         = 0
-    var lineSpacingIsExact                  = false
+    var lineSpacingIsExact: Bool            = false
     var before                              = 0
     var after                               = 0
-    var keepOnPage                          = false
-    var keepTogether                        = false
-    var nextPage                            = false
-    var allowWidows                         = true
-    var wrapSheetData                       = false
+    var keepOnPage: Bool                    = false
+    var keepTogether: Bool                  = false
+    var nextPage: Bool                      = false
+    var allowWidows: Bool                   = true
+    var wrapSheetData: Bool                 = false
     var tabInterval                         = 8
     var tabs: [PsionWord5Tab]               = []
     var borders: PsionWord5Border           = PsionWord5Border()
@@ -131,11 +155,29 @@ public struct PsionWord5Style {
 }
 
 
+public struct PsionWord5Emphasis {
+
+    var something: Bool                     = false             // ?
+    var colour: String                      = "000000"
+    var backgroundColour: String            = "000000"          // May NOT be background...
+    var reverseText: Bool                   = false             // ?
+    var fontSize: Double                    = 12.0
+    var italic: Bool                        = false
+    var bold: Bool                          = false
+    var baseline: PsionWord5TabBaseline     = .none
+    var underline: Bool                     = false
+    var strikethrough: Bool                 = false
+    var font: PsionWord5Font                = .swiss
+    var unknown: Bool                       = false             // ?
+    var unknown5MX: Bool                    = false             // ?
+}
+
+
 public struct PsionWord5Bullet {
 
     var fontSize: Double                    = 12.0
     var bullet: String                      = "•"
-    var postIndent                          = true
+    var postIndent: Bool                    = true
     var colour: String                      = "000000"
     var font: PsionWord5Font                = .swiss
 }
@@ -165,46 +207,6 @@ public struct PsionWord5Line {
     var thickness: Int                      = 1
     var colour: String                      = "000000"
     var unknown: UInt8                      = 0                 // Final byte of record, see Docs
-}
-
-
-public struct PsionWord5BlockType {
-
-    var type: Int                           = -1
-    var style: PsionWord5Style?             = nil
-    var emphasis: PsionWord5Emphasis?       = nil
-    var styleID: Int                        = -1                // If the parent structure indicates
-}
-
-
-public struct PsionWord5Block {
-
-    var count                               = 0                 // The number of characters in the block
-    var type                                = 0                 // A PsionWord5BlockType indicator: the block's Type
-    var styleID                             = -1                // Used IF the parent structure indicates it has styles and type == 0
-    var style: PsionWord5Style?             = nil               // Used IF type == 0
-    var inlineCount                         = 0                 // Used IF type == 0
-
-    var emphasis: PsionWord5Emphasis?       = nil
-}
-
-
-
-public struct PsionWord5Emphasis {
-
-    var something                           = false             // ?
-    var colour                              = "000000"
-    var backgroundColour                    = "000000"          // May NOT be background...
-    var reverseText                         = false             // ?
-    var fontSize: Double                    = 12.0
-    var italic                              = false
-    var bold                                = false
-    var baseline: PsionWord5TabBaseline     = .none
-    var underline                           = false
-    var strikethrough                       = false
-    var font: PsionWord5Font                = .swiss
-    var unknown                             = false             // ?
-    var unknown5MX                          = false             // ?
 }
 
 
