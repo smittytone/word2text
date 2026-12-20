@@ -251,6 +251,7 @@ struct Paragraph {
     var type: ParagraphType                     = .body                 // Styling
     var spans: [Span]                           = []                    // Array of text units, each of one or no empahsis
     var word3Style: PsionWord3Style?            = nil                   // Word 3 Style name, if set
+    var word5Style: PsionWord5Style?            = nil                   // Word 3 Style name, if set
 }
 
 

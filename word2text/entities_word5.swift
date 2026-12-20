@@ -152,6 +152,32 @@ public struct PsionWord5Style {
     var tabs: [PsionWord5Tab]               = []
     var borders: PsionWord5Border           = PsionWord5Border()
     var bullets: [PsionWord5Bullet]         = []
+
+    public func update(using style: PsionWord5Style) -> PsionWord5Style {
+
+        var newStyle = self
+        if newStyle.backgroundColour != style.backgroundColour { newStyle.backgroundColour = style.backgroundColour }
+        if newStyle.leftIndent != style.leftIndent { newStyle.leftIndent = style.leftIndent }
+        if newStyle.rightIndent != style.rightIndent { newStyle.rightIndent = style.rightIndent }
+        if newStyle.firstIndent != style.firstIndent { newStyle.firstIndent = style.firstIndent }
+        if newStyle.alignment != style.alignment { newStyle.alignment = style.alignment }
+        if newStyle.vertical != style.vertical { newStyle.vertical = style.vertical }
+        if newStyle.lineSpacing != style.lineSpacing { newStyle.lineSpacing = style.lineSpacing }
+        if newStyle.lineSpacingIsExact != style.lineSpacingIsExact { newStyle.lineSpacingIsExact = style.lineSpacingIsExact }
+        if newStyle.before != style.before { newStyle.before = style.before }
+        if newStyle.after != style.after { newStyle.after = style.after }
+        if newStyle.keepOnPage != style.keepOnPage { newStyle.keepOnPage = style.keepOnPage }
+        if newStyle.keepTogether != style.keepTogether { newStyle.keepTogether = style.keepTogether }
+        if newStyle.nextPage != style.nextPage { newStyle.nextPage = style.nextPage }
+        if newStyle.allowWidows != style.allowWidows { newStyle.allowWidows = style.allowWidows }
+        if newStyle.wrapSheetData != style.wrapSheetData { newStyle.wrapSheetData = style.wrapSheetData }
+        if newStyle.tabInterval != style.tabInterval { newStyle.tabInterval = style.tabInterval }
+        // NOTE This is possibly wrong, and we should really do a deep comparison
+        newStyle.tabs = style.tabs
+        newStyle.borders = style.borders
+        newStyle.bullets = style.bullets
+        return newStyle
+    }
 }
 
 
@@ -170,13 +196,26 @@ public struct PsionWord5Emphasis {
     var font: PsionWord5Font                = .swiss
     var unknown: Bool                       = false             // ?
     var unknown5MX: Bool                    = false             // ?
+
+    public func update(using emphasis: PsionWord5Emphasis) -> PsionWord5Emphasis {
+
+        var newEmphasis = self
+        if newEmphasis.colour != emphasis.colour { newEmphasis.colour = emphasis.colour }
+        if newEmphasis.backgroundColour != emphasis.backgroundColour { newEmphasis.backgroundColour = emphasis.backgroundColour }
+        if newEmphasis.italic != emphasis.italic { newEmphasis.italic = emphasis.italic }
+        if newEmphasis.bold != emphasis.bold { newEmphasis.bold = emphasis.bold }
+        if newEmphasis.underline != emphasis.underline { newEmphasis.underline = emphasis.underline }
+        if newEmphasis.strikethrough != emphasis.strikethrough { newEmphasis.strikethrough = emphasis.strikethrough }
+        if newEmphasis.baseline != emphasis.baseline { newEmphasis.baseline = emphasis.baseline }
+        return newEmphasis
+    }
 }
 
 
 public struct PsionWord5Bullet {
 
     var fontSize: Double                    = 12.0
-    var bullet: String                      = "•"
+    var bullet: String                      = "\u{00B7}"
     var postIndent: Bool                    = true
     var colour: String                      = "000000"
     var font: PsionWord5Font                = .swiss
