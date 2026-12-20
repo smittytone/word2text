@@ -623,6 +623,19 @@ extension PsionWord {
     }
 
 
+    /**
+     Parse the Word 5 file bytes' Page Layout section to gather the document
+     header and footer. UNFINISHED
+
+     FROM 0.6.0
+
+     - Parameters:
+        - data:    A slice of the loaded file bytes.
+        - offsets: A structure holding the Word 5 section offsets.
+
+     - Returns: An array of internal Paragraph objects contain the header and footer.
+
+     */
     private static func decodeWord5Headers(_ data: ArraySlice<UInt8>, _ offsets: PsionWord5RecordOffsets, _ doLog: Bool = false) -> [Paragraph] {
 
         var headers: [Paragraph] = []
@@ -754,7 +767,7 @@ extension PsionWord {
         - doLog: Should log messages be issued?
 
      - Returns: An emphasis record and the number of bytes the source data occupied,
-                or `nil` and `4` if there is no style record.
+                or `nil` and `4` if there is no emphasis record.
 
      */
     private static func getWord5Emphasis(_ data: ArraySlice<UInt8>, _ doLog: Bool = false) -> (PsionWord5Emphasis?, Int) {
@@ -788,88 +801,98 @@ extension PsionWord {
 
 
     /**
-     Always return 1 + the anount of data read
+     Append a style record element to an existing PsionWord5Style instance.
+     The first byte is the element type, the following n bytes are the emphasis data,
+     where n depends solely on the type.
+
+     FROM 0.6.0
+
+     - Parameters:
+        - data:  A slice of the loaded Word 5 file bytes.
+        - style: A pointer to the PsionWord5Style instance to be updated.
+
+     - Returns: The number of bytes consumed: the type byte + data size, or `-1` on error.
      */
-    private static func decodeWord5StyleBytes(_ data: ArraySlice<UInt8>, _ para: inout PsionWord5Style) -> Int {
+    private static func decodeWord5StyleBytes(_ data: ArraySlice<UInt8>, _ style: inout PsionWord5Style) -> Int {
 
         // First read the code
         switch data[data.startIndex] {
             // Now read the data bytes according to type
             case 1:
-                para.backgroundColour = String(format: "%02X%02X%02X", data.startIndex + 1, data.startIndex + 2, data.startIndex + 3)
+                style.backgroundColour = String(format: "%02X%02X%02X", data.startIndex + 1, data.startIndex + 2, data.startIndex + 3)
                 return 4
             case 2:
-                para.leftIndent = getLongValue(data[(data.startIndex + 1)...(data.startIndex + 4)])
+                style.leftIndent = getLongValue(data[(data.startIndex + 1)...(data.startIndex + 4)])
                 return 5
             case 3:
-                para.rightIndent = getLongValue(data[(data.startIndex + 1)...(data.startIndex + 4)])
+                style.rightIndent = getLongValue(data[(data.startIndex + 1)...(data.startIndex + 4)])
                 return 5
             case 4:
-                para.firstIndent = getLongValue(data[(data.startIndex + 1)...(data.startIndex + 4)])
+                style.firstIndent = getLongValue(data[(data.startIndex + 1)...(data.startIndex + 4)])
                 return 5
             case 5:
-                para.alignment = PsionWord5Alignment(rawValue: data[data.startIndex + 1]) ?? .left
+                style.alignment = PsionWord5Alignment(rawValue: data[data.startIndex + 1]) ?? .left
                 return 2
             case 6:
-                para.vertical = PsionWord5Alignment(rawValue: data[data.startIndex + 1] + 4) ?? .verticalTop
+                style.vertical = PsionWord5Alignment(rawValue: data[data.startIndex + 1] + 4) ?? .verticalTop
                 return 2
             case 7:
-                para.lineSpacing = getLongValue(data[(data.startIndex + 1)...(data.startIndex + 4)])
+                style.lineSpacing = getLongValue(data[(data.startIndex + 1)...(data.startIndex + 4)])
                 return 5
             case 8:
-                para.lineSpacingIsExact = data[data.startIndex + 1] == 0x01
+                style.lineSpacingIsExact = data[data.startIndex + 1] == 0x01
                 return 2
             case 9:
-                para.before = getLongValue(data[(data.startIndex + 1)...(data.startIndex + 4)])
+                style.before = getLongValue(data[(data.startIndex + 1)...(data.startIndex + 4)])
                 return 5
             case 10:
-                para.after = getLongValue(data[(data.startIndex + 1)...(data.startIndex + 4)])
+                style.after = getLongValue(data[(data.startIndex + 1)...(data.startIndex + 4)])
                 return 5
             case 11:
-                para.keepOnPage = data[data.startIndex + 1] == 0x01
+                style.keepOnPage = data[data.startIndex + 1] == 0x01
                 return 2
             case 12:
-                para.keepTogether = data[data.startIndex + 1] == 0x01
+                style.keepTogether = data[data.startIndex + 1] == 0x01
                 return 2
             case 13:
-                para.nextPage = data[data.startIndex + 1] == 0x01
+                style.nextPage = data[data.startIndex + 1] == 0x01
                 return 2
             case 14:
-                para.allowWidows = data[data.startIndex + 1] == 0x01
+                style.allowWidows = data[data.startIndex + 1] == 0x01
                 return 2
             case 15:
-                para.wrapSheetData = data[data.startIndex + 1] == 0x01
+                style.wrapSheetData = data[data.startIndex + 1] == 0x01
                 return 2
             case 16:
-                var border = para.borders
+                var border = style.borders
                 border.textOffset = getLongValue(data[(data.startIndex + 1)...(data.startIndex + 4)])
                 return 5
             case 17:
-                var border = para.borders
-                border.top = decodeBorder(data[(data.startIndex + 1)...(data.startIndex + 9)])
+                var border = style.borders
+                border.top = decodeWord5Border(data[(data.startIndex + 1)...(data.startIndex + 9)])
                 return 10
             case 18:
-                var border = para.borders
-                border.bottom = decodeBorder(data[(data.startIndex + 1)...(data.startIndex + 9)])
+                var border = style.borders
+                border.bottom = decodeWord5Border(data[(data.startIndex + 1)...(data.startIndex + 9)])
                 return 10
             case 19:
-                var border = para.borders
-                border.left = decodeBorder(data[(data.startIndex + 1)...(data.startIndex + 9)])
+                var border = style.borders
+                border.left = decodeWord5Border(data[(data.startIndex + 1)...(data.startIndex + 9)])
                 return 10
             case 20:
-                var border = para.borders
-                border.right = decodeBorder(data[(data.startIndex + 1)...(data.startIndex + 9)])
+                var border = style.borders
+                border.right = decodeWord5Border(data[(data.startIndex + 1)...(data.startIndex + 9)])
                 return 10
             case 21:
                 // Bullet record (BListB)
-                let (bullet, byteCount) = decodeBullet(data[(data.startIndex + 1)..<data.endIndex])
-                para.bullets.append(bullet)
+                let (bullet, byteCount) = decodeWord5Bullet(data[(data.startIndex + 1)..<data.endIndex])
+                style.bullets.append(bullet)
                 return byteCount + 1
             case 22:
-                para.tabInterval = getLongValue(data[(data.startIndex + 1)...(data.startIndex + 4)])
+                style.tabInterval = getLongValue(data[(data.startIndex + 1)...(data.startIndex + 4)])
                 return 5
             case 23:
-                para.tabs.append(decodeTab(data[(data.startIndex + 1)...(data.startIndex + 5)]))
+                style.tabs.append(decodeWord5Tab(data[(data.startIndex + 1)...(data.startIndex + 5)]))
                 return 6
             default:
                 break
@@ -939,7 +962,17 @@ extension PsionWord {
     }
 
 
-    private static func decodeBorder(_ data: ArraySlice<UInt8>) -> PsionWord5Line {
+    /**
+     Convert a Psion Word 5 border record into a word2text structure.
+
+     FROM 0.6.0
+
+     - Parameters:
+        - data: A slice of bytes from the loaded Word 5 file.
+
+     - Returns: A line object.
+     */
+    private static func decodeWord5Border(_ data: ArraySlice<UInt8>) -> PsionWord5Line {
 
         var line = PsionWord5Line()
         line.type = PsionWord5LineType(rawValue: data[data.startIndex]) ?? .none
@@ -950,24 +983,16 @@ extension PsionWord {
 
 
     /**
-     A Bullet description is a «BListB». The complete structure is given below,
-     including the initial length byte excluding the initial type byte 15.
+     Convert a Psion Word 5 bullet record into a word2text structure.
 
-         Offset    Data        Description
-         0000    B            Size of the remainder of this section in bytes
-         0001    L «Size»    Font size of bullet in points
-         0005    B            Character used for bullet in «ASCII»
-         0006    B            Indent after bullet on (01) or off (00)
-         0007    3B «Color»    Color of bullet
-         000A     «Font»        Font from which the bullet is taken (always Swiss?)
+     FROM 0.6.0
 
-     The combination of indents and bullets is somewhat involved. If Indent After Bullet is off,
-     everything works as expected: the bullet is located at the first line indent,
-     and the text starts right after it. If it is on, the bullet is located at the minmum of
-     first line indent and left indent; the text (including the first line) is located at the
-     maximum of first line indent and left indent.
+     - Parameters:
+        - data: A slice of bytes from the loaded Word 5 file.
+
+     - Returns: A bullet object and the number of bytes its Word 5 record consumes.
      */
-    private static func decodeBullet(_ data: ArraySlice<UInt8>) -> (PsionWord5Bullet, Int) {
+    private static func decodeWord5Bullet(_ data: ArraySlice<UInt8>) -> (PsionWord5Bullet, Int) {
 
         let recordBytes = Int(data[data.startIndex])
         var bullet = PsionWord5Bullet()
@@ -981,7 +1006,17 @@ extension PsionWord {
     }
 
 
-    private static func decodeTab(_ data: ArraySlice<UInt8>) -> PsionWord5Tab {
+    /**
+     Convert a (fixed size) Psion Word 5 tab record into a word2text structure.
+
+     FROM 0.6.0
+
+     - Parameters:
+        - data: A slice of bytes from the loaded Word 5 file.
+
+     - Returns: A tab object.
+     */
+    private static func decodeWord5Tab(_ data: ArraySlice<UInt8>) -> PsionWord5Tab {
 
         var tab = PsionWord5Tab()
         tab.indent = getLongValue(data[data.startIndex...(data.startIndex + 3)])
@@ -1012,8 +1047,7 @@ extension PsionWord {
     /**
      Decode Psion Word text bytes.
 
-     Each byte becomes exactly one Unicode scalar -- nothing is dropped -- so character
-     positions in the result match byte positions in the source, eg. for block ranges.
+     FROM 0.6.0
 
      - Parameters:
         - bytes: The bytes to decode.
