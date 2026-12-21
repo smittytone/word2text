@@ -317,15 +317,13 @@ struct Word2Text {
             let fileURL = URL(fileURLWithPath: path)
             guard let wordFileHandle = try? FileHandle(forReadingFrom: fileURL) else { return .unsupported }
             defer { try? wordFileHandle.close() }
-            guard let data = try? wordFileHandle.read(upToCount: 16) else { return .unsupported }
+            guard let data = try? wordFileHandle.read(upToCount: PsionWord5Constants.HeaderLength) else { return .unsupported }
 
             // Compare the loaded header bytes to the stored values
-            var index = 0
-            for byte in data.bytes {
-                // NOTE Edge-case: file is plain text but has no filename extension.
-                //      TBD what should we do in this case (permit or reject?)
+            for (index, byte) in data.bytes.enumerated() {
+                // NOTE Edge-case: file is plain text or something else but has no filename extension.
+                //      Plain text unlikely to pass this check: too many sub-0x20 values for Ascii.
                 guard byte == PsionWord5Constants.HeaderBytes[index] else { return .unsupported }
-                index += 1
             }
 
             return .word5
@@ -381,7 +379,6 @@ struct Word2Text {
      private static func dispatchJobs(_ settings: Settings) {
 
         for job in settings.jobs {
-            // TODO Embed in a TaskGroup?
             switch Path.getFileData(job.sourceFilePath) {
                 case .failure(let error):
                     // Could not retrieve the file
@@ -397,8 +394,8 @@ struct Word2Text {
                         case .markdown, .plainText:
                             // Convert Word 3 or Word 5 to Markdown or plain text
                             let result = job.inputType == .word5
-                            ? PsionWord.decodeWord5(using: filedata, settings)
-                            : PsionWord.decodeWord3(using: filedata, settings)
+                            ? PsionWord.decodeWordFive(using: filedata, settings)
+                            : PsionWord.decodeWordThree(using: filedata, settings)
                             outputText(result, settings, job.sourceFilePath)
                         case .word3, .word5:
                             // Convert Markdown or plain text to Word 3 or Word 5
@@ -453,7 +450,7 @@ struct Word2Text {
                     } else {
                         // Convert WRD to text or Markdown
                         let result: StringResult = !filedata.isEmpty
-                        ? PsionWord.decodeWord3(using: filedata, settings)
+                        ? PsionWord.decodeWordThree(using: filedata, settings)
                         : .failure(ProcessError(code: .fileEmpty))
                         outputText(result, settings, filepath)
                     }

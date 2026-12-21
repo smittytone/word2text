@@ -32,40 +32,41 @@ extension PsionWord {
     // MARK: - Primary Conversion Functions
 
     /**
-     Convert a Psion Word 5 file to internal Document format.
+     Entry point to convert a Psion Word 5 file to the internal Document format.
 
      FROM 0.6.0
 
      - Parameters:
-        - source:     The loaded Word 5 file bytes.
-        - settings:   The conversion settings.
+        - source:   The loaded Word 5 file bytes.
+        - settings: The conversion settings.
 
      - Returns: A Result containing the converted Document (success) or a ProcessError (failure).
      */
-    internal static func makeDocumentFromWord5(_ source: Data, _ settings: Settings) -> DocumentResult {
+    internal static func makeDocumentFromWordFive(_ source: Data, _ settings: Settings) -> DocumentResult {
 
+        // Check minimum file size: sufficient bytes to hold the preamble,
+        // i.e., the header and the section table offset bytes
         let wordData = [UInt8](source)
-
-        // Check minimum file size: enough bytes to at least check the preamble
         if wordData.count <= PsionWord3Constants.PreambleLength {
             return .failure(ProcessError(code: .badWord5FileType))
         }
 
         // Get Key Sections
-        // NOTE Header should have already been validated - it's how we know we have a Word 5 file
-        let sectionTableOffset = getLongValue(wordData[PsionWord5Constants.SectionTableOffset..<PsionWord5Constants.SectionTableOffset + 4])
+        // NOTE Header bytes should have already been checked in `getFileType()`
+        let sectionTableOffset = getLongValue(wordData[PsionWord5Constants.SectionTableOffset...(PsionWord5Constants.SectionTableOffset + 3)])
         if sectionTableOffset >= wordData.count {
             return .failure(ProcessError(code: .badWord5FileType))
         }
 
-        // Get the number of ID:Offset pairs, and check there's room in the file
-        // for the full section table
-        let sectionPairsCount = wordData[sectionTableOffset]
-        if sectionTableOffset + 1 + Int(Int(sectionPairsCount / 2) ) >= wordData.count {
+        // The section table is a BListL. The first byte gives the number of longs following.
+        // Two longs comprise an ID:Offset pair. Also, check there's room in the file for them
+        let sectionTableSizeBytes = wordData[sectionTableOffset]
+        if sectionTableOffset + 1 + Int(sectionTableSizeBytes / 2) >= wordData.count {
             return .failure(ProcessError(code: .badWord5FileType))
         }
+
         if settings.showInfo {
-            log("Word 5 Section Table lists \(sectionPairsCount / 2) sections at \(String(format:"0x%08x", sectionTableOffset))")
+            log("Word 5 Section Table lists \(sectionTableSizeBytes / 2) sections at \(String(format:"0x%08x", sectionTableOffset))")
         }
 
         // Step through the section table, reading each ID and its offset value and storing them
@@ -73,14 +74,15 @@ extension PsionWord {
         var offsets = PsionWord5RecordOffsets()
         while index < wordData.count {
             let sectionId = getLongValue(wordData[index..<index + 4])
-            let sectionType = PsionWord5RecordType(rawValue: UInt32(sectionId)) ?? .password
-            if sectionType == .password {
-                // There's a Password section, so the text is encrypted -- this is not supported
-                return .failure(ProcessError(code: .word5FileEncrypted))
-            }
-
+            let sectionType = PsionWord5RecordType(rawValue: UInt32(sectionId)) ?? .unknown
             let sectionOffset = getLongValue(wordData[(index + 4)..<index + 8])
             switch sectionType {
+                case .unknown:
+                    // The section ID is bad
+                    return .failure(ProcessError(code: .badWord5SectionIdent, text: String(format: "%08X", sectionId)))
+                case .password:
+                    // There's a Password section, so the text is encrypted -- this is not supported
+                    return .failure(ProcessError(code: .word5FileEncrypted))
                 case .styles:
                     offsets.styles.start = sectionOffset
                 case .pageLayout:
@@ -109,14 +111,14 @@ extension PsionWord {
 
         // Assemble the internal document
         var document = Document()
-        document.paragraphs = makeParagraphsFive(wordData[...], offsets, settings.showInfo)
+        document.paragraphs = makeParagraphsFromWordFive(wordData[...], offsets, settings.showInfo)
         if document.paragraphs.count == 0 {
             return .failure(ProcessError(code: .badWord5FileType))
         }
 
         // Append the header and footer, if present and requested
         if settings.word5.includeHeaders {
-            let outerText = decodeWord5Headers(wordData[...], offsets, settings.showInfo)
+            let outerText = decodeWordFiveHeaders(wordData[...], offsets, settings.showInfo)
             document.header = outerText[0]
             document.footer = outerText[1]
         }
@@ -125,9 +127,21 @@ extension PsionWord {
     }
 
 
-    private static func makeParagraphsFive(_ wordData: ArraySlice<UInt8>, _ offsets: PsionWord5RecordOffsets, _ doLog: Bool = false) -> [Paragraph] {
+    /**
+     Construct internal Document Paragraphs from the Word 5 file data.
 
-        // Get the section limits
+     FROM 0.6.0
+
+     - Parameters:
+        - wordData: Slice of the array of loaded Word 5 file bytes.
+        - offsets:  The collection of the file's section offsets.
+        - doLog:    Should we emit extra logggine messages?
+
+     - Returns: An array of Paragraphs.
+     */
+    private static func makeParagraphsFromWordFive(_ wordData: ArraySlice<UInt8>, _ offsets: PsionWord5RecordOffsets, _ doLog: Bool = false) -> [Paragraph] {
+
+        // Get the limits of the sections we're interested in
         let stylesStart = offsets.styles.start
         let stylesEnd = offsets.styles.end
         let textStart = offsets.text.start
@@ -136,26 +150,26 @@ extension PsionWord {
         let formatEnd = offsets.textFormat.end
 
         // DECODE STYLES SECTION
-        let (definedFullStyles, _) = decodeWord5Styles(wordData[stylesStart..<stylesEnd], doLog)
+        let (definedFullStyles, _) = decodeWordFiveStyles(wordData[stylesStart..<stylesEnd], doLog)
 
         // DECODE TEXT LAYOUT SECTION
         // Determine whether the subsequent entries contain style references or not
-        let hasStyles = getWordValue(wordData[formatStart...(formatStart + 1)]) != 0
+        let hasStyleReferences = getWordValue(wordData[formatStart...(formatStart + 1)]) != 0
         if doLog {
-            log("File has \(hasStyles ? "" : "no ")styles")
+            log("File has \(hasStyleReferences ? "" : "no ")styles")
         }
 
         // Get the Paragraph Type List (BListE) records
         var index = formatStart + 2
-        let (blockTypes, paraDelta) = decodeWord5BlockTypes(wordData[index..<formatEnd], hasStyles, doLog)
+        let (blockTypes, paraDelta) = decodeWordFiveBlockTypes(wordData[index..<formatEnd], hasStyleReferences, doLog)
         index += paraDelta
 
         // Get the Paragraph Element list (LListE) records
-        let (blocks, elementDelta) = decodeWord5Blocks(wordData[index..<formatEnd], hasStyles, doLog)
+        let (blocks, elementDelta) = decodeWordFiveBlocks(wordData[index..<formatEnd], hasStyleReferences, doLog)
         index += elementDelta
 
         // Get the Inline List (LListE) records
-        let (inlines, _) = decoodeWord5Inlines(wordData[index..<formatEnd], hasStyles, doLog)
+        let (inlines, _) = decoodeWordFiveInlines(wordData[index..<formatEnd], hasStyleReferences, doLog)
 
         // DECODE TEXT SECTION
         // Text is stored as XListB, so decode the X length first
@@ -176,7 +190,7 @@ extension PsionWord {
         for block in blocks {
             var currentParagraph = Paragraph()
 
-            // If the block type is zero (TBD) this appears to indicate the use of emphases
+            // If the block type is zero, this appears to indicate the use of emphases
             // NOTE There can ONLY be two or more inline emphases
             if block.type == 0x00 && block.inlineCount > 1 {
                 var emphasisCount = 0
@@ -188,19 +202,18 @@ extension PsionWord {
                     let subblock = inlines[i]
                     let baseBytes = textBytes[(textIndex + emphasisIndex)..<(textIndex + emphasisIndex + subblock.count)]
                     var span = Span()
-                    span.text = decodeWord5Text(baseBytes).trimmingCharacters(in: .newlines)
+                    span.text = decodeWordFiveText(baseBytes).trimmingCharacters(in: .newlines)
 
                     // ...and setting its type according to the emphasis (no emphasis = normal)
-                    if let e = subblock.emphasis {
-                        span.type = spanType(fromWord5Emphasis: e)
+                    if let em = subblock.emphasis {
+                        span.type = getSpanType(fromWord5Emphasis: em)
                     }
 
                     print("DEBUG \(span.text) \(index) \(emphasisIndex)")
                     currentParagraph.spans.append(span)
 
-                    // Because there may be further emphasis on the list which are for subsequent blocks,
-                    // store the index of the next emphasis in the list ready for the next run of
-                    // emphasized characters.
+                    // Because there may be further emphasis on the list which will be used by subsequent blocks,
+                    // store the index of the next emphasis in the list ready for the next run of emphasized characters.
                     emphasisCount += 1
                     emphasisIndex += subblock.count
                     if emphasisCount >= block.inlineCount {
@@ -212,7 +225,7 @@ extension PsionWord {
                 // NOTE Do we care about any of this with the possible exception of bullets???
                 var styleToApply: PsionWord5Style? = nil
                 if let blockType = blockTypes[block.type],
-                   let normalFullStyle = definedFullStyles[0x00],        // Normal
+                   let normalFullStyle = definedFullStyles[PsionWord5Constants.NormalStyleID],
                    let definedFullStyle = definedFullStyles[blockType.styleID],
                    let normal = normalFullStyle.style {
 
@@ -226,9 +239,9 @@ extension PsionWord {
 
                 // This is unemphasised text, but TODO should be styled. For now just make a plain Span
                 var span = Span()
-                span.text = decodeWord5Text(textBytes[textIndex..<(textIndex + block.count)]).trimmingCharacters(in: .whitespacesAndNewlines)
+                span.text = decodeWordFiveText(textBytes[textIndex..<(textIndex + block.count)]).trimmingCharacters(in: .whitespacesAndNewlines)
 
-                // Assume defined styles for now - Headings 1 through 3 are always defined
+                // Headings 1 through 3 are always defined
                 if let blockType = blockTypes[block.type] {
                     if blockType.styleID == 0xFF {
                         currentParagraph.type = .heading(level: 1)
@@ -237,7 +250,8 @@ extension PsionWord {
                     } else if blockType.styleID == 0xFD {
                         currentParagraph.type = .heading(level: 3)
                     } else {
-                        currentParagraph.type = paragraphType(fromWord5Style: blockType.styleID, using: definedFullStyles)
+                        // Some other, non-standard style, so get its type
+                        currentParagraph.type = getParagraphType(fromWord5Style: blockType.styleID, using: definedFullStyles)
                     }
                 }
 
@@ -266,7 +280,7 @@ extension PsionWord {
      - Returns: The matching ParagraphType. Unrecognised codes, including user-defined
                 styles, are treated as body text.
      */
-    private static func paragraphType(fromWord5Style styleID: Int, using definedFullStyles: [Int: PsionWord5FullStyle]) -> ParagraphType {
+    private static func getParagraphType(fromWord5Style styleID: Int, using definedFullStyles: [Int: PsionWord5FullStyle]) -> ParagraphType {
 
         if let definedFullStyle = definedFullStyles[styleID] {
             let name = definedFullStyle.name.uppercased()
@@ -278,7 +292,7 @@ extension PsionWord {
                         let bullet = style.bullets[0]
                         // Don't use .leftIndent alone: need to calculate level as a fraction of the distance
                         // e.g,. leftIndent = 0, indent = 0, leftIndent = 567, indent = 1, etc
-                        let indent = style.leftIndent / 567
+                        let indent = style.leftIndent / PsionWord5Constants.OneCentimetreInTwips
                         return .bulletItem(level: indent, bullet: bullet.bullet.first)
                     }
                 }
@@ -303,6 +317,7 @@ extension PsionWord {
 
         }
 
+        // Assume this as a baseline
         return .body
     }
 
@@ -310,16 +325,18 @@ extension PsionWord {
     /**
      Convert a PsionWord5Emphasis object into an internal SpanType.
 
+     FROM 0.6.0
+
      - Parameters:
         - emphasis: A PsionWord5Emphasis record.
 
      - Returns: The equivalent SpanType.
      */
-    internal static func spanType(fromWord5Emphasis: PsionWord5Emphasis) -> SpanType {
+    internal static func getSpanType(fromWord5Emphasis emphasis: PsionWord5Emphasis) -> SpanType {
 
         var spanType = SpanType()
-        if fromWord5Emphasis.bold { spanType.insert(.bold) }
-        if fromWord5Emphasis.italic { spanType.insert(.italic) }
+        if emphasis.bold { spanType.insert(.bold) }
+        if emphasis.italic { spanType.insert(.italic) }
         return spanType
     }
 
@@ -337,32 +354,34 @@ extension PsionWord {
 
      - Returns: A dictionary of Word 5 Styles plus the number of file bytes used to encode them.
      */
-    private static func decodeWord5Styles(_ data: ArraySlice<UInt8>, _ doLog: Bool) -> ([Int: PsionWord5FullStyle], Int) {
+    private static func decodeWordFiveStyles(_ data: ArraySlice<UInt8>, _ doLog: Bool) -> ([Int: PsionWord5FullStyle], Int) {
 
         var index = data.startIndex
         var styles: [Int: PsionWord5FullStyle] = [:]
 
         // Get the Normal Style (always ID 0x00)
         var normal = PsionWord5FullStyle()
-        normal.id = 0x00
+        normal.id = PsionWord5Constants.NormalStyleID
 
-        // Get the Style Code list (LListB) byte count
-        let (style, styleDelta) = getWord5Style(data[index..<data.endIndex], doLog)
+        // Decode the Style Code list (LListB) byte count
+        let (style, styleDelta) = decodeWordFiveStyle(data[index..<data.endIndex], doLog)
         normal.style = style
         index += styleDelta
 
-        // Get the Emphasis Code list (LListB) byte count
-        let (emphasis, emphasisDelta) = getWord5Emphasis(data[index..<data.endIndex], doLog)
+        // Decode the Emphasis Code list (LListB) byte count
+        let (emphasis, emphasisDelta) = decodeWordFiveEmphasis(data[index..<data.endIndex], doLog)
         normal.emphasis = emphasis
         index += emphasisDelta
 
+        // Get the hotkey -- we (currently) don't care about this
         normal.hotkey = getLongValue(data[index...(index + 3)]).asciiString
         index += 4
 
+        // Record the style
         styles[normal.id] = normal
 
-        // Get the Hotkeys
-        // Ignore for now
+        // Get the other styles' Hotkeys
+        // Agaim, we (currently) don't care about this
         var hotkeys: [String] = []
         let keyCount = Int(data[index])
         index += 1
@@ -372,7 +391,7 @@ extension PsionWord {
             index += 4
         }
 
-        // Get Other Styles
+        // Get the Other Styles
         let styleCount = Int(data[index])
         index += 1
 
@@ -402,20 +421,21 @@ extension PsionWord {
             index += 4
             style.isRemovable = type != PsionWord5Constants.NonRemovableStyleType
 
-            // Get the outline level
+            // Get the outline level -- we (currently) don't care about this
             style.outlineLevel = getLongValue(data[index...(index + 3)])
             index += 4
 
             // Get the Emphasis Code list (LListB) byte count
-            let (semphasis, semphasisDelta) = getWord5Emphasis(data[index..<data.endIndex], doLog)
+            let (semphasis, semphasisDelta) = decodeWordFiveEmphasis(data[index..<data.endIndex], doLog)
             style.emphasis = semphasis
             index += semphasisDelta
 
             // Get the Style Code list (LListB) byte count
-            let (sstyle, sstyleDelta) = getWord5Style(data[index..<data.endIndex], doLog)
+            let (sstyle, sstyleDelta) = decodeWordFiveStyle(data[index..<data.endIndex], doLog)
             style.style = sstyle
             index += sstyleDelta
 
+            // Record the style
             styles[style.id] = style
 
             if doLog {
@@ -423,14 +443,19 @@ extension PsionWord {
             }
         }
 
+        // The Other Styles sub-section always ends in `0xFF`
         let testByte = data[index]
-        print("DEBUG: TAIL BYTE: \(String(format: "0x%02X", testByte))")
+        if doLog && testByte != 0xFF {
+            warning("  The Other Styles sub-section did not end in the expected 0xFF -- file may be damaged")
+        }
+
         return (styles, index - data.startIndex)
     }
 
 
     /**
-     Decode the Text Format section's Block Types sub-section/.
+     Decode the Text Format section's list of Block Types. These bind Blocks to
+     Word 5 Full Styles.
 
      FROM 0.6.0
 
@@ -441,47 +466,47 @@ extension PsionWord {
 
      - Returns: A dictionary of type number: Block type data and the number of bytes consumed, or `-1` on error.
      */
-     private static func decodeWord5BlockTypes(_ data: ArraySlice<UInt8>, _ isStyled: Bool, _ doLog: Bool) -> ([Int: PsionWord5BlockType], Int) {
+     private static func decodeWordFiveBlockTypes(_ data: ArraySlice<UInt8>, _ isStyled: Bool, _ doLog: Bool) -> ([Int: PsionWord5BlockType], Int) {
 
         // Get the Block Type list (BListE) record count
-        let paraTypeCount = data[data.startIndex]
-        guard paraTypeCount > 0 else { return ([:], -1) }
+        let blockTypeCount = data[data.startIndex]
+        guard blockTypeCount > 0 else { return ([:], -1) }
         if doLog {
-            log("\(paraTypeCount) Block Types detected:")
+            log("\(blockTypeCount) Block Types detected:")
         }
 
         // Iterate over the Block Type records
         var index = data.startIndex + 1
-        var paraTypes: [Int: PsionWord5BlockType] = [:]
-        for _ in 0..<paraTypeCount {
+        var blockTypes: [Int: PsionWord5BlockType] = [:]
+        for _ in 0..<blockTypeCount {
             let startIndex = index
-            var paraType = PsionWord5BlockType()
-            paraType.type = getLongValue(data[index...(index + 3)])
+            var blockType = PsionWord5BlockType()
+            blockType.type = getLongValue(data[index...(index + 3)])
             index += 4
 
             // Get the Style Code list (LListB) byte count
-            let (style, styleDelta) = getWord5Style(data[index..<data.endIndex], doLog)
-            paraType.style = style
+            let (style, styleDelta) = decodeWordFiveStyle(data[index..<data.endIndex], doLog)
+            blockType.style = style
             index += styleDelta
 
             // Get the Style ID (B) if present
             if isStyled {
-                paraType.styleID = Int(data[index])
+                blockType.styleID = Int(data[index])
                 index += 1
             }
 
             // Get the Emphasis Code list (LListB) byte count
-            let (emphasis, emphasisDelta) = getWord5Emphasis(data[index..<data.endIndex], doLog)
-            paraType.emphasis = emphasis
+            let (emphasis, emphasisDelta) = decodeWordFiveEmphasis(data[index..<data.endIndex], doLog)
+            blockType.emphasis = emphasis
             index += emphasisDelta
 
-            paraTypes[paraType.type] = paraType
+            blockTypes[blockType.type] = blockType
             if doLog {
-                log("  Block Type \(paraType.type) with Style ID: \(paraType.styleID != -1 ? String(format:"0x%02X", paraType.styleID): "none") found at \(String(format:"0x%04x", startIndex))")
+                log("  Block Type \(blockType.type) with Style ID: \(blockType.styleID != -1 ? String(format:"0x%02X", blockType.styleID): "none") found at \(String(format:"0x%04x", startIndex))")
             }
         }
 
-        return (paraTypes, index - data.startIndex)
+        return (blockTypes, index - data.startIndex)
     }
 
 
@@ -501,7 +526,7 @@ extension PsionWord {
 
      - Returns: An array of Block objecvts and the number of bytes consumed, or `-1` on error.
      */
-     private static func decodeWord5Blocks(_ data: ArraySlice<UInt8>, _ isStyled: Bool, _ doLog: Bool) -> ([PsionWord5Block], Int) {
+     private static func decodeWordFiveBlocks(_ data: ArraySlice<UInt8>, _ isStyled: Bool, _ doLog: Bool) -> ([PsionWord5Block], Int) {
 
         // Get the Block list (LListE) element count
         var index = data.startIndex
@@ -528,7 +553,7 @@ extension PsionWord {
 
             if block.type == 0x00 {
                 // Get the Style Code list (LListB) byte count
-                let (style, styleDelta) = getWord5Style(data[index..<data.endIndex], doLog)
+                let (style, styleDelta) = decodeWordFiveStyle(data[index..<data.endIndex], doLog)
                 block.style = style
                 index += styleDelta
 
@@ -550,7 +575,7 @@ extension PsionWord {
             }
         }
 
-        print("DEBUG TOTAL CHARS: \(charCount)")
+        print("DEBUG TOTAL CHARS: \(charCount)") // REMOVE BEFORE RELEASE
         return (blocks, index - data.startIndex)
     }
 
@@ -571,7 +596,7 @@ extension PsionWord {
 
      - Returns: An array of Block objects and the number of bytes consumed, or `-1` on error.
      */
-     private static func decoodeWord5Inlines(_ data: ArraySlice<UInt8>, _ isStyled: Bool, _ doLog: Bool) -> ([PsionWord5Block], Int){
+     private static func decoodeWordFiveInlines(_ data: ArraySlice<UInt8>, _ isStyled: Bool, _ doLog: Bool) -> ([PsionWord5Block], Int){
 
         // Get the Inline entity list (LListE) item count
         var index = data.startIndex
@@ -596,7 +621,7 @@ extension PsionWord {
             debugCharCount += block.count
 
             // Get the Emphasis list (LListB) byte count
-            let (emphasis, emphasisDelta) = getWord5Emphasis(data[index..<data.endIndex], doLog)
+            let (emphasis, emphasisDelta) = decodeWordFiveEmphasis(data[index..<data.endIndex], doLog)
             block.emphasis = emphasis
             index += emphasisDelta
 
@@ -636,7 +661,7 @@ extension PsionWord {
      - Returns: An array of internal Paragraph objects contain the header and footer.
 
      */
-    private static func decodeWord5Headers(_ data: ArraySlice<UInt8>, _ offsets: PsionWord5RecordOffsets, _ doLog: Bool = false) -> [Paragraph] {
+    private static func decodeWordFiveHeaders(_ data: ArraySlice<UInt8>, _ offsets: PsionWord5RecordOffsets, _ doLog: Bool = false) -> [Paragraph] {
 
         var headers: [Paragraph] = []
         // Set the index to the start of the Header and Footer record
@@ -649,7 +674,7 @@ extension PsionWord {
 
                 // Get the base style...
                 let baseStyle: PsionWord5Style
-                let (style, styleDelta) = getWord5Style(data[index..<data.endIndex], doLog)
+                let (style, styleDelta) = decodeWordFiveStyle(data[index..<data.endIndex], doLog)
                 index += styleDelta
                 if let s = style {
                     baseStyle = s
@@ -659,7 +684,7 @@ extension PsionWord {
 
                 // and the base emphasis...
                 let baseEmphasis: PsionWord5Emphasis
-                let (emphasis, emphasisDelta) = getWord5Emphasis(data[index..<data.endIndex], doLog)
+                let (emphasis, emphasisDelta) = decodeWordFiveEmphasis(data[index..<data.endIndex], doLog)
                 index += emphasisDelta
                 if let e = emphasis {
                     baseEmphasis = e
@@ -694,7 +719,7 @@ extension PsionWord {
                 index += lengthDelta
                 var para = Paragraph()
                 var span = Span()
-                span.text = decodeWord5Text(data[index..<(index + textByteCount)])
+                span.text = decodeWordFiveText(data[index..<(index + textByteCount)])
 
                 /*
                 if textFormatOffset != 0x00000000 {
@@ -727,7 +752,7 @@ extension PsionWord {
                 or `nil` and `4` if there is no style record.
 
      */
-    private static func getWord5Style(_ data: ArraySlice<UInt8>, _ doLog: Bool = false) -> (PsionWord5Style?, Int) {
+    private static func decodeWordFiveStyle(_ data: ArraySlice<UInt8>, _ doLog: Bool = false) -> (PsionWord5Style?, Int) {
 
         // Get the Style Code list (LListB) byte count
         var index = data.startIndex
@@ -738,7 +763,7 @@ extension PsionWord {
             var style = PsionWord5Style()
             let endIndex = index + codeListBytes
             while index < endIndex {
-                let codeBytes = decodeWord5StyleBytes(data[index..<data.endIndex], &style)
+                let codeBytes = decodeWordFiveStyleCodes(data[index..<data.endIndex], &style)
                 if codeBytes == -1 {
                     if doLog {
                         warning("    Bad Style Code detected at \(String(format:"%04x", index))")
@@ -770,7 +795,7 @@ extension PsionWord {
                 or `nil` and `4` if there is no emphasis record.
 
      */
-    private static func getWord5Emphasis(_ data: ArraySlice<UInt8>, _ doLog: Bool = false) -> (PsionWord5Emphasis?, Int) {
+    private static func decodeWordFiveEmphasis(_ data: ArraySlice<UInt8>, _ doLog: Bool = false) -> (PsionWord5Emphasis?, Int) {
 
         // Get the Emphasis Code list (LListB) byte count
         var index = data.startIndex
@@ -781,7 +806,7 @@ extension PsionWord {
             var emphasis = PsionWord5Emphasis()
             let endIndex = index + codeListBytes
             while index < endIndex {
-                let codeBytes = decodeWord5EmphasisBytes(data[index..<data.endIndex], &emphasis)
+                let codeBytes = decodeWordFiveEmphasisCodes(data[index..<data.endIndex], &emphasis)
                 if codeBytes == -1 {
                     if doLog {
                         warning("    Bad Emphasis Code detected at \(String(format:"0x%04x", index))")
@@ -813,7 +838,7 @@ extension PsionWord {
 
      - Returns: The number of bytes consumed: the type byte + data size, or `-1` on error.
      */
-    private static func decodeWord5StyleBytes(_ data: ArraySlice<UInt8>, _ style: inout PsionWord5Style) -> Int {
+    private static func decodeWordFiveStyleCodes(_ data: ArraySlice<UInt8>, _ style: inout PsionWord5Style) -> Int {
 
         // First read the code
         switch data[data.startIndex] {
@@ -869,30 +894,30 @@ extension PsionWord {
                 return 5
             case 17:
                 var border = style.borders
-                border.top = decodeWord5Border(data[(data.startIndex + 1)...(data.startIndex + 9)])
+                border.top = decodeWordFiveBorder(data[(data.startIndex + 1)...(data.startIndex + 9)])
                 return 10
             case 18:
                 var border = style.borders
-                border.bottom = decodeWord5Border(data[(data.startIndex + 1)...(data.startIndex + 9)])
+                border.bottom = decodeWordFiveBorder(data[(data.startIndex + 1)...(data.startIndex + 9)])
                 return 10
             case 19:
                 var border = style.borders
-                border.left = decodeWord5Border(data[(data.startIndex + 1)...(data.startIndex + 9)])
+                border.left = decodeWordFiveBorder(data[(data.startIndex + 1)...(data.startIndex + 9)])
                 return 10
             case 20:
                 var border = style.borders
-                border.right = decodeWord5Border(data[(data.startIndex + 1)...(data.startIndex + 9)])
+                border.right = decodeWordFiveBorder(data[(data.startIndex + 1)...(data.startIndex + 9)])
                 return 10
             case 21:
                 // Bullet record (BListB)
-                let (bullet, byteCount) = decodeWord5Bullet(data[(data.startIndex + 1)..<data.endIndex])
+                let (bullet, byteCount) = decodeWordFiveBullet(data[(data.startIndex + 1)..<data.endIndex])
                 style.bullets.append(bullet)
                 return byteCount + 1
             case 22:
                 style.tabInterval = getLongValue(data[(data.startIndex + 1)...(data.startIndex + 4)])
                 return 5
             case 23:
-                style.tabs.append(decodeWord5Tab(data[(data.startIndex + 1)...(data.startIndex + 5)]))
+                style.tabs.append(decodeWordFiveTab(data[(data.startIndex + 1)...(data.startIndex + 5)]))
                 return 6
             default:
                 break
@@ -916,7 +941,7 @@ extension PsionWord {
 
      - Returns: The number of bytes consumed: the type byte + data size, or `-1` on error.
      */
-    private static func decodeWord5EmphasisBytes(_ data: ArraySlice<UInt8>, _ emphasis: inout PsionWord5Emphasis) -> Int {
+    private static func decodeWordFiveEmphasisCodes(_ data: ArraySlice<UInt8>, _ emphasis: inout PsionWord5Emphasis) -> Int {
 
         switch data[data.startIndex] {
             case 24, 35, 36:
@@ -950,7 +975,7 @@ extension PsionWord {
                 emphasis.strikethrough = data[data.startIndex + 1] != 0
                 return 2
             case 34:
-                let (font, delta) = decodeFont(data[(data.startIndex + 1)..<data.endIndex])
+                let (font, delta) = decodeWordFiveFont(data[(data.startIndex + 1)..<data.endIndex])
                 emphasis.font = font
                 return delta + 1
             default:
@@ -972,7 +997,7 @@ extension PsionWord {
 
      - Returns: A line object.
      */
-    private static func decodeWord5Border(_ data: ArraySlice<UInt8>) -> PsionWord5Line {
+    private static func decodeWordFiveBorder(_ data: ArraySlice<UInt8>) -> PsionWord5Line {
 
         var line = PsionWord5Line()
         line.type = PsionWord5LineType(rawValue: data[data.startIndex]) ?? .none
@@ -992,7 +1017,7 @@ extension PsionWord {
 
      - Returns: A bullet object and the number of bytes its Word 5 record consumes.
      */
-    private static func decodeWord5Bullet(_ data: ArraySlice<UInt8>) -> (PsionWord5Bullet, Int) {
+    private static func decodeWordFiveBullet(_ data: ArraySlice<UInt8>) -> (PsionWord5Bullet, Int) {
 
         let recordBytes = Int(data[data.startIndex])
         var bullet = PsionWord5Bullet()
@@ -1000,7 +1025,7 @@ extension PsionWord {
         bullet.bullet = Int(data[data.startIndex + 5]).asciiString
         bullet.postIndent = data[data.startIndex + 6] != 0
         bullet.colour = String(format: "%02X%02X%02X", data.startIndex + 7, data.startIndex + 8, data.startIndex + 9)
-        let (font, _) = decodeFont(data[(data.startIndex + 10)..<data.endIndex])
+        let (font, _) = decodeWordFiveFont(data[(data.startIndex + 10)..<data.endIndex])
         bullet.font = font
         return (bullet, recordBytes + 1)
     }
@@ -1016,7 +1041,7 @@ extension PsionWord {
 
      - Returns: A tab object.
      */
-    private static func decodeWord5Tab(_ data: ArraySlice<UInt8>) -> PsionWord5Tab {
+    private static func decodeWordFiveTab(_ data: ArraySlice<UInt8>) -> PsionWord5Tab {
 
         var tab = PsionWord5Tab()
         tab.indent = getLongValue(data[data.startIndex...(data.startIndex + 3)])
@@ -1036,7 +1061,7 @@ extension PsionWord {
 
      - Returns: A PsionWord5Font value and the number of bytes consumed.
      */
-    private static func decodeFont(_ data: ArraySlice<UInt8>) -> (PsionWord5Font, Int) {
+    private static func decodeWordFiveFont(_ data: ArraySlice<UInt8>) -> (PsionWord5Font, Int) {
 
         let nameCount = Int(data[data.startIndex])
         let code = data[data.startIndex + nameCount]
@@ -1054,7 +1079,7 @@ extension PsionWord {
 
      - Returns: The decoded string.
      */
-    private static func decodeWord5Text(_ bytes: ArraySlice<UInt8>) -> String {
+    private static func decodeWordFiveText(_ bytes: ArraySlice<UInt8>) -> String {
 
         var scalars = String.UnicodeScalarView()
         for byte in bytes {
@@ -1209,6 +1234,7 @@ extension PsionWord {
 
     /**
      Convert a sequence of text bytes to a modern string, decoding Psion characters.
+     Strings are SListBs.
 
      FROM 0.6.0
 
@@ -1229,7 +1255,7 @@ extension PsionWord {
         guard index + stringSize <= data.endIndex else { return ("", -1) }
 
         // Get the string itself
-        return (decodeWord5Text(data[index..<(index + stringSize)]), index + stringSize - data.startIndex)
+        return (decodeWordFiveText(data[index..<(index + stringSize)]), index + stringSize - data.startIndex)
     }
 
 }

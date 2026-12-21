@@ -111,5 +111,7 @@ public struct PsionWord5Constants {
     static let HeaderRecordPageLayoutOffset         = 21
     static let FontSizeDivisor: Double              = 20.0                  // Read values are multiples of 1/20 pt
     static let NonRemovableStyleType                = 0x1000004C
+    static let NormalStyleID                        = 0x00
+    static let OneCentimetreInTwips                 = 576
 }
 

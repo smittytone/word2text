@@ -44,9 +44,9 @@ public struct PsionWord {
 
      - Returns: A Result containing the converted text (success) or a ProcessError embedding the error code (failure).
      */
-    public static func decodeWord3(using wordData: Data, _ settings: Settings) -> StringResult {
+    public static func decodeWordThree(using wordData: Data, _ settings: Settings) -> StringResult {
 
-        return decodeWord(wordData, settings, false)
+        return decodeWord(wordData, .word3, settings)
     }
 
 
@@ -63,9 +63,9 @@ public struct PsionWord {
 
      - Returns: A Result containing the converted text (success) or a ProcessError embedding the error code (failure).
      */
-    public static func decodeWord5(using wordData: Data, _ settings: Settings) -> StringResult {
+    public static func decodeWordFive(using wordData: Data, _ settings: Settings) -> StringResult {
 
-        return decodeWord(wordData, settings, true)
+        return decodeWord(wordData, .word5, settings)
     }
 
 
@@ -77,13 +77,13 @@ public struct PsionWord {
      - Parameters:
         - wordData:   The loaded Word 5 file bytes.
         - settings:   Conversion parameters.
-        - isWordFive: `true` if the source file is Word 5, otherwise `false`.
+        - type: `true` if the source file is Word 5, otherwise `false`.
 
      - Returns: A Result containing the converted text (success) or a ProcessError embedding the error code (failure).
      */
-    private static func decodeWord(_ wordData: Data, _ settings: Settings, _ isWordFive: Bool) -> StringResult {
+    private static func decodeWord(_ wordData: Data, _ wordType: ContentType, _ settings: Settings) -> StringResult {
 
-        switch makeDocument(from: wordData, ofType: isWordFive ? .word5 : .word3, settings) {
+        switch makeDocument(wordData, wordType, settings) {
             case .failure(let error):
                 return .failure(error)
             case .success(let document):
@@ -93,9 +93,33 @@ public struct PsionWord {
 
 
     /**
+     Build a Document from a loaded Psion Word 3 or 5 file.
+     Dispatcher for the format-specific converter functions.
+
+     - Parameters:
+        - source:     The loaded Word 3 or 5 file bytes.
+        - sourceType: The type of Psion Word file.
+        - settings:   The conversion settings.
+
+     - Returns: A Result containing the converted Document (success) or a ProcessError (failure).
+     */
+    internal static func makeDocument(_ source: Data, _ sourceType: ContentType, _ settings: Settings) -> DocumentResult {
+
+        switch sourceType {
+            case .word3:
+                return makeDocumentFromWordThree(source, settings)
+            case .word5:
+                return makeDocumentFromWordFive(source, settings)
+            default:
+                return .failure(ProcessError(code: .badConversionSource))
+        }
+    }
+
+
+    /** REMOVE BEFORE RELEASE
      Convert an individual Word file to plain text.
 
-     DEPRECATED--Use `decodeWord3()` instead. Retained for TEMPORARY backwards compatibility.
+     DEPRECATED--Use `decodeWordThree()` instead. Retained for TEMPORARY backwards compatibility.
 
      - Parameters:
         - data:     Data object containing the file bytes.
@@ -104,7 +128,7 @@ public struct PsionWord {
         - settings: File conversion parameters.
 
      - Returns: A Result containing the text (success) or a ProcessError embedding the error code (failure).
-     */
+
     public static func processFile(_ data: ArraySlice<UInt8>, _ filepath: String = "", _ settings: Settings? = nil) -> StringResult {
 
         var compSettings = Settings()
@@ -115,15 +139,14 @@ public struct PsionWord {
             }
         }
 
-        return decodeWord3(using: Data(data), compSettings)
+        return decodeWordThree(using: Data(data), compSettings)
     }
 
 
-    /**
      Variation of the main `processFile()` to support passing in a Data object.
 
-     DEPRECATED--Use `decodeWord3()` instead. Retained for TEMPORARY backwards compatibility.
-     */
+     DEPRECATED--Use `decodeWordThree()` instead. Retained for TEMPORARY backwards compatibility.
+
     public static func processFile(_ data: Data, _ settings: Settings? = nil, _ filepath: String = "") -> StringResult {
 
         var compSettings = Settings()
@@ -134,7 +157,7 @@ public struct PsionWord {
             }
         }
 
-        return decodeWord3(using: data, compSettings)
+        return decodeWordThree(using: data, compSettings)
     }
-
+    */
  }

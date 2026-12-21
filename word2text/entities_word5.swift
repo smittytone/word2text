@@ -56,6 +56,7 @@ public enum PsionWord5RecordType: UInt32 {
     case textFormat                     = 0x10000143    // May not be present
     case appID                          = 0x10000089
     case password                       = 0x100000CD    // May not be present
+    case unknown                        = 0xFFFFFFFF    // Should not be present
 
     public var string: String {
         switch self {
@@ -73,6 +74,8 @@ public enum PsionWord5RecordType: UInt32 {
                 return "App ID"
             case .password:
                 return "Encryption Password"
+            case .unknown:
+                return "Unknown"
         }
     }
 }
@@ -122,7 +125,7 @@ public struct PsionWord5Block {
 public struct PsionWord5FullStyle {
 
     var id: Int                             = -1
-    var name: String                        = "Normal"
+    var name: String                        = ""
     var outlineLevel: Int                   = 0
     var isRemovable: Bool                   = true
     var style: PsionWord5Style?             = nil

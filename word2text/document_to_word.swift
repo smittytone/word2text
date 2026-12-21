@@ -550,7 +550,7 @@ extension PsionWord {
 
 
     /**
-     Map an internal paragraph type to a Psion Word 3 style code. The inverse of `paragraphType(for:)`.
+     Map an internal paragraph type to a Psion Word 3 style code. The inverse of `getParagraphType()`.
      Levels outside the range 1-6 are clamped to it.
 
      FROM 0.5.0

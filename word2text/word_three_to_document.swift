@@ -29,29 +29,6 @@ import Foundation
 
 extension PsionWord {
 
-    /**
-     Build a Document from a loaded Psion Word 3 or 5 file.
-     Dispatcher for the format-specific converter functions.
-
-     - Parameters:
-        - source:     The loaded Word 3 or 5 file bytes.
-        - sourceType: The type of Psion Word file.
-        - settings:   The conversion settings.
-
-     - Returns: A Result containing the converted Document (success) or a ProcessError (failure).
-     */
-    internal static func makeDocument(from source: Data, ofType sourceType: ContentType, _ settings: Settings) -> DocumentResult {
-
-        switch sourceType {
-            case .word3:
-                return makeDocumentFromWord3(source, settings)
-            case .word5:
-                return makeDocumentFromWord5(source, settings)
-            default:
-                return .failure(ProcessError(code: .badConversionSource))
-        }
-    }
-
 
     // MARK: - Primary Conversion Functions
 
@@ -64,7 +41,7 @@ extension PsionWord {
 
      - Returns: A Result containing the converted Document (success) or a ProcessError (failure).
      */
-    private static func makeDocumentFromWord3(_ source: Data, _ settings: Settings) -> DocumentResult {
+    internal static func makeDocumentFromWordThree(_ source: Data, _ settings: Settings) -> DocumentResult {
 
         let wordData = [UInt8](source)
         var byteIndex = PsionWord3Constants.HeaderLength
@@ -140,7 +117,7 @@ extension PsionWord {
                 case .footerText:
                     // Index in strings store is 0 for header, 1 for footer
                     let index = recordType.rawValue - PsionWord3RecordType.headerText.rawValue
-                    outerText[index] = decodeWord3OuterText(wordData[byteIndex..<byteIndex + recordDataLength], index == 0, settings)
+                    outerText[index] = decodeWordThreeOuterText(wordData[byteIndex..<byteIndex + recordDataLength], index == 0, settings)
                 case .styleDefinition:
                     // Check the fixed size
                     if recordDataLength != PsionWord3Constants.StyleRecordLength {
@@ -149,7 +126,7 @@ extension PsionWord {
                         return .failure(error)
                     }
 
-                    let style = decodeWord3Style(wordData[byteIndex..<byteIndex + PsionWord3Constants.StyleRecordLength], true, settings)
+                    let style = decodeWordThreeStyle(wordData[byteIndex..<byteIndex + PsionWord3Constants.StyleRecordLength], true, settings)
                     styles[style.code] = style
                 case .emphasisDefinition:
                     // Check the fixed size
@@ -159,7 +136,7 @@ extension PsionWord {
                         return .failure(error)
                     }
 
-                    let emphasis = decodeWord3Style(wordData[byteIndex..<byteIndex + PsionWord3Constants.EmphasisRecordLength], false, settings)
+                    let emphasis = decodeWordThreeStyle(wordData[byteIndex..<byteIndex + PsionWord3Constants.EmphasisRecordLength], false, settings)
                     emphases[emphasis.code] = emphasis
                 case .bodyText:
                     // Keep the raw CP 850 bytes: they are decoded per span in `makeParagraphsThree()`.
@@ -169,7 +146,7 @@ extension PsionWord {
                         log("  Body text length \(textBytes.count) byte\(textBytes.count == 1 ? "" : "s")")
                     }
                 case .blockInfo:
-                    blocks = decodeWord3StyleBlocks(wordData[byteIndex..<wordData.endIndex], textBytes.count, settings)
+                    blocks = decodeWordThreeStyleBlocks(wordData[byteIndex..<wordData.endIndex], textBytes.count, settings)
                     // Set each block's style and emphasis according to the codes.
                     // NOTE We loop this way so we don't change copy-on-write array members.
                     for index in blocks.indices {
@@ -193,7 +170,7 @@ extension PsionWord {
         }
 
         // Assemble the Document from the decoded text, blocks, styles and emphases
-        document.paragraphs = makeParagraphsThree(textBytes, blocks)
+        document.paragraphs = makeParagraphsFromWordThree(textBytes, blocks)
 
         // Add the header and foot if requested to do so
         if settings.word3.includeHeaders {
@@ -204,8 +181,6 @@ extension PsionWord {
         return .success(document)
     }
 
-
-    // MARK: - Conversion Helper Functions
 
     /**
      Convert Word Blocks into a sequence of Paragraphs.
@@ -221,7 +196,7 @@ extension PsionWord {
 
      - Returns: The document's paragraphs, with their text decoded to Unicode.
      */
-    private static func makeParagraphsThree(_ rawText: [UInt8], _ blocks: [PsionWord3FormatBlock]) -> [Paragraph] {
+    private static func makeParagraphsFromWordThree(_ rawText: [UInt8], _ blocks: [PsionWord3FormatBlock]) -> [Paragraph] {
 
         var paragraphs: [Paragraph] = []
         var currentParagraph = Paragraph()
@@ -233,7 +208,7 @@ extension PsionWord {
             let isParagraphEnd = rawText[block.endIndex] == PsionWord3Constants.ParagraphMarker
             let spanBytes = isParagraphEnd ? rawText[block.startIndex..<block.endIndex] : rawText[block.startIndex...block.endIndex]
             var span = Span()
-            span.text = decodeWord3Text(spanBytes)
+            span.text = decodeWordThreeText(spanBytes)
 
             if let emphasis = block.emphasis {
                 if emphasis.bold {
@@ -261,7 +236,7 @@ extension PsionWord {
 
             if currentParagraph.spans.count == 1 {
                 // A paragraph's style is set by its first block
-                currentParagraph.type = paragraphType(fromWord3StyleCode: block.styleCode)
+                currentParagraph.type = getParagraphType(fromWord3StyleCode: block.styleCode)
                 currentParagraph.word3Style = block.style
             }
 
@@ -280,6 +255,8 @@ extension PsionWord {
         return paragraphs
     }
 
+
+    // MARK: - Conversion Helper Functions
 
     /**
      Remove the bullet or number that Word 3 list items carry as part of their text,
@@ -358,7 +335,7 @@ extension PsionWord {
      - Returns: The matching ParagraphType. Unrecognised codes, including user-defined
                 styles, are treated as body text.
      */
-    private static func paragraphType(fromWord3StyleCode styleCode: String) -> ParagraphType {
+    private static func getParagraphType(fromWord3StyleCode styleCode: String) -> ParagraphType {
 
         // Bulleted and numbered lists, levels 1-6
         if let list = PsionWord3Constants.listInfo(styleCode) {
@@ -386,7 +363,7 @@ extension PsionWord {
 
      - Returns: A PsionWord3Style containing the record's information.
      */
-    internal static func decodeWord3Style(_ data: ArraySlice<UInt8>, _ isStyle: Bool, _ settings: Settings) -> PsionWord3Style {
+    internal static func decodeWordThreeStyle(_ data: ArraySlice<UInt8>, _ isStyle: Bool, _ settings: Settings) -> PsionWord3Style {
 
         var style = PsionWord3Style()
 
@@ -486,7 +463,7 @@ extension PsionWord {
 
      - Returns: An array of internal style records.
      */
-    internal static func decodeWord3StyleBlocks(_ data: ArraySlice<UInt8>, _ textLength: Int, _ settings: Settings) -> [PsionWord3FormatBlock] {
+    internal static func decodeWordThreeStyleBlocks(_ data: ArraySlice<UInt8>, _ textLength: Int, _ settings: Settings) -> [PsionWord3FormatBlock] {
 
         var blocks: [PsionWord3FormatBlock] = []
         var recordIndex = data.startIndex
@@ -499,8 +476,8 @@ extension PsionWord {
         // Stop when the text is used up, or when there isn't a whole block unit left to read
         while textIndex < textLength && recordIndex + PsionWord3Constants.BlockUnitLength <= data.endIndex {
             let blockLength = getWordValue(data[recordIndex..<recordIndex + 2])
-            let styleCode = decodeWord3Text(data[recordIndex + 2..<recordIndex + 4])
-            let emphasisCode = decodeWord3Text(data[recordIndex + 4..<recordIndex + 6])
+            let styleCode = decodeWordThreeText(data[recordIndex + 2..<recordIndex + 4])
+            let emphasisCode = decodeWordThreeText(data[recordIndex + 4..<recordIndex + 6])
             recordIndex += PsionWord3Constants.BlockUnitLength
 
             // Skip empty blocks: they cover no text
@@ -542,7 +519,7 @@ extension PsionWord {
 
      - Returns: The decoded string.
      */
-    private static func decodeWord3Text(_ bytes: ArraySlice<UInt8>) -> String {
+    private static func decodeWordThreeText(_ bytes: ArraySlice<UInt8>) -> String {
 
         var scalars = String.UnicodeScalarView()
         for byte in bytes {
@@ -581,11 +558,11 @@ extension PsionWord {
 
      - Returns: The text as a string.
      */
-    internal static func decodeWord3OuterText(_ data: ArraySlice<UInt8>, _ isHeader: Bool, _ settings: Settings) -> String {
+    internal static func decodeWordThreeOuterText(_ data: ArraySlice<UInt8>, _ isHeader: Bool, _ settings: Settings) -> String {
 
         // Remove the C String NUL terminator, if present
         let textBytes = data.last == 0 ? data.dropLast() : data
-        let outerText = decodeWord3Text(textBytes).trimmingCharacters(in: .whitespacesAndNewlines)
+        let outerText = decodeWordThreeText(textBytes).trimmingCharacters(in: .whitespacesAndNewlines)
 
         if settings.showInfo {
             log("  \(isHeader ? "Header" : "Footer") text length \(textBytes.count) byte\(textBytes.count == 1 ? "" : "s")")

@@ -62,7 +62,7 @@ public enum ProcessErrorKind: Int, Error {
     // Psion Word 5 Errors
     case badWord5FileType                               = 50
     case word5FileEncrypted                             = 51
-
+    case badWord5SectionIdent                           = 52
 }
 
 
@@ -120,7 +120,12 @@ public struct ProcessError: Error, LocalizedError {
             // Psion Word 5 Errors
             case .badWord5FileType:
                 return "Not a Psion Series 5 Word file"
-
+            case .badWord5SectionIdent:
+                if let text = self.text {
+                    return "Unknown Word 5 section identity detected: \(text)"
+                } else {
+                    return "Unknown Word 5 section identity detected"
+                }
         }
     }
 }

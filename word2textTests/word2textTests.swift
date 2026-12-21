@@ -19,7 +19,7 @@ struct word2textTests {
     @Test func testProcessTextBadPreamble() async throws {
 
         let bytes: [UInt8] = [UInt8](repeating: 0, count: 100)
-        switch PsionWord.decodeWord3(using: Data(bytes), Settings()) {
+        switch PsionWord.decodeWordThree(using: Data(bytes), Settings()) {
             case .failure(let error):
                 #expect(error.code == .badWord3FileType)
             case .success(_):
@@ -31,7 +31,7 @@ struct word2textTests {
     @Test func testProcessTextBadDataSizeUnder16Bytes() async throws {
 
         let bytes: [UInt8] = [UInt8](repeating: 0, count: 10)
-        switch PsionWord.decodeWord3(using: Data(bytes), Settings()) {
+        switch PsionWord.decodeWordThree(using: Data(bytes), Settings()) {
             case .failure(let error):
                 #expect(error.code == .badWord3FileType)
             case .success(_):
@@ -46,7 +46,7 @@ struct word2textTests {
         var bytes: [UInt8] = Array(preamble.utf8)
         bytes.append(contentsOf: [0, 0, 1])
         bytes.append(contentsOf: [UInt8](repeating: 0, count: 10))
-        switch PsionWord.decodeWord3(using: Data(bytes), Settings()) {
+        switch PsionWord.decodeWordThree(using: Data(bytes), Settings()) {
             case .failure(let error):
                 #expect(error.code == .badWord3FileType)
             case .success(_):
@@ -61,7 +61,7 @@ struct word2textTests {
         var bytes: [UInt8] = Array(preamble.utf8)
         bytes.append(contentsOf: [0, 0, 1])
         bytes.append(contentsOf: [UInt8](repeating: 0, count: 100))
-        switch PsionWord.decodeWord3(using: Data(bytes), Settings()) {
+        switch PsionWord.decodeWordThree(using: Data(bytes), Settings()) {
             case .failure(let error):
                 // This will exit with an 'encrypted' error
                 #expect(error.code == .word3FileEncrypted)
@@ -77,7 +77,7 @@ struct word2textTests {
         var bytes: [UInt8] = Array(preamble.utf8)
         bytes.append(contentsOf: [0, 0, 0])
         bytes.append(contentsOf: [UInt8](repeating: 0, count: 24))
-        switch PsionWord.decodeWord3(using: Data(bytes), Settings()) {
+        switch PsionWord.decodeWordThree(using: Data(bytes), Settings()) {
             case .failure(let error):
                 // This will exit with an 'missing records' error
                 #expect(error.code == .badWord3FileMissingRecords)
@@ -91,7 +91,7 @@ struct word2textTests {
 
         var bytes = buildHeader()
         bytes.append(contentsOf: [0, 99, 0, 0, 0, 0, 0, 0, 0])
-        switch PsionWord.decodeWord3(using: Data(bytes), Settings()) {
+        switch PsionWord.decodeWordThree(using: Data(bytes), Settings()) {
             case .failure(let error):
                 #expect(error.code == .badWord3RecordType)
             case .success(_):
@@ -104,7 +104,7 @@ struct word2textTests {
 
         var bytes = buildHeader()
         bytes.append(contentsOf: [0, 1, 0, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
-        switch PsionWord.decodeWord3(using: Data(bytes), Settings()) {
+        switch PsionWord.decodeWordThree(using: Data(bytes), Settings()) {
             case .failure(let error):
                 #expect(error.code == .badWord3RecordLengthFileInfo)
             case .success(_):
@@ -118,7 +118,7 @@ struct word2textTests {
         // Build record
         var bytes = buildHeader()
         bytes.append(contentsOf: [0, 2, 0, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
-        switch PsionWord.decodeWord3(using: Data(bytes), Settings()) {
+        switch PsionWord.decodeWordThree(using: Data(bytes), Settings()) {
             case .failure(let error):
                 #expect(error.code == .badWord3RecordLengthPrinterConfig)
             case .success(_):
@@ -132,7 +132,7 @@ struct word2textTests {
         // Build record
         var bytes = buildHeader()
         bytes.append(contentsOf: [0, 6, 0, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
-        switch PsionWord.decodeWord3(using: Data(bytes), Settings()) {
+        switch PsionWord.decodeWordThree(using: Data(bytes), Settings()) {
             case .failure(let error):
                 #expect(error.code == .badWord3RecordLengthStyleDefinition)
             case .success(_):
@@ -146,7 +146,7 @@ struct word2textTests {
         // Build record
         var bytes = buildHeader()
         bytes.append(contentsOf: [0, 7, 0, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
-        switch PsionWord.decodeWord3(using: Data(bytes), Settings()) {
+        switch PsionWord.decodeWordThree(using: Data(bytes), Settings()) {
             case .failure(let error):
                 #expect(error.code == .badWord3RecordLengthEmphasisDefinition)
             case .success(_):
@@ -160,7 +160,7 @@ struct word2textTests {
         // Build record
         var bytes = buildHeader()
         bytes.append(contentsOf: [0, 7, 0, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
-        switch PsionWord.decodeWord3(using: Data(bytes), Settings()) {
+        switch PsionWord.decodeWordThree(using: Data(bytes), Settings()) {
             case .failure(let error):
                 #expect(error.code == .badWord3FileTruncated)
             case .success(_):
@@ -205,7 +205,7 @@ struct word2textTests {
 
         let header = "Fintlewoodlewix\0"
         let bytes: [UInt8] = Array(header.utf8)
-        let s = PsionWord.decodeWord3OuterText(bytes[...], true, Settings())
+        let s = PsionWord.decodeWordThreeOuterText(bytes[...], true, Settings())
         #expect(s == "Fintlewoodlewix")
     }
 
@@ -214,7 +214,7 @@ struct word2textTests {
 
         let header = "     Fintlewoodlewix\n  \0"
         let bytes: [UInt8] = Array(header.utf8)
-        let s = PsionWord.decodeWord3OuterText(bytes[...], true, Settings())
+        let s = PsionWord.decodeWordThreeOuterText(bytes[...], true, Settings())
         #expect(s == "Fintlewoodlewix")
     }
 
@@ -223,7 +223,7 @@ struct word2textTests {
 
         let header = ""
         let bytes: [UInt8] = Array(header.utf8)
-        #expect(PsionWord.decodeWord3OuterText(bytes[...], true, Settings()) == "No header")
+        #expect(PsionWord.decodeWordThreeOuterText(bytes[...], true, Settings()) == "No header")
     }
 
 
@@ -231,7 +231,7 @@ struct word2textTests {
 
         let footer = "Fintlewoodlewix\0"
         let bytes: [UInt8] = Array(footer.utf8)
-        let s = PsionWord.decodeWord3OuterText(bytes[...], false, Settings())
+        let s = PsionWord.decodeWordThreeOuterText(bytes[...], false, Settings())
         #expect(s == "Fintlewoodlewix")
     }
 
@@ -240,7 +240,7 @@ struct word2textTests {
 
         let footer = "               Fintlewoodlewix\n\n\r\0"
         let bytes: [UInt8] = Array(footer.utf8)
-        let s = PsionWord.decodeWord3OuterText(bytes[...], false, Settings())
+        let s = PsionWord.decodeWordThreeOuterText(bytes[...], false, Settings())
         #expect(s == "Fintlewoodlewix")
     }
 
@@ -249,7 +249,7 @@ struct word2textTests {
 
         let header = ""
         let bytes: [UInt8] = Array(header.utf8)
-        #expect(PsionWord.decodeWord3OuterText(bytes[...], false, Settings()) == "No footer")
+        #expect(PsionWord.decodeWordThreeOuterText(bytes[...], false, Settings()) == "No footer")
     }
 
 
@@ -351,13 +351,13 @@ struct word2textTests {
     */
 
 
-    // MARK: - decodeWord3StyleBlocks()
+    // MARK: - decodeWordThreeStyleBlocks()
 
     @Test func testGetStyleBlocksSimpleBlock() async throws {
 
         var bytes: [UInt8] = []
         bytes.append(contentsOf: [100, 0, 65, 66, 67, 68])
-        let blocks = PsionWord.decodeWord3StyleBlocks(bytes[...], 100, Settings())
+        let blocks = PsionWord.decodeWordThreeStyleBlocks(bytes[...], 100, Settings())
         #expect(blocks.count == 1)
 
         let block = blocks[0]
@@ -371,7 +371,7 @@ struct word2textTests {
         var bytes: [UInt8] = []
         bytes.append(contentsOf: [50, 00, 77, 77, 72, 72])
         bytes.append(contentsOf: [50, 00, 69, 69, 66, 66])
-        let blocks = PsionWord.decodeWord3StyleBlocks(bytes[...], 100, Settings())
+        let blocks = PsionWord.decodeWordThreeStyleBlocks(bytes[...], 100, Settings())
         #expect(blocks.count == 2)
 
         var block = blocks[0]
@@ -391,7 +391,7 @@ struct word2textTests {
         var bytes: [UInt8] = []
         bytes.append(contentsOf: [100, 0, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 0, 75, 76, 77])
         bytes.append(contentsOf: Array(repeating: 255, count: 64))
-        let style = PsionWord.decodeWord3Style(bytes[...], false, Settings())
+        let style = PsionWord.decodeWordThreeStyle(bytes[...], false, Settings())
         #expect(style.name == "ABCDEFGHIJ")
     }
 
@@ -401,7 +401,7 @@ struct word2textTests {
         var bytes: [UInt8] = []
         bytes.append(contentsOf: [100, 0, 65, 65, 65, 65, 65, 0, 71, 72, 73, 74, 0, 75, 76, 77])
         bytes.append(contentsOf: Array(repeating: 255, count: 64))
-        let style = PsionWord.decodeWord3Style(bytes[...], true, Settings())
+        let style = PsionWord.decodeWordThreeStyle(bytes[...], true, Settings())
         #expect(style.name == "AAAAA")
     }
 
